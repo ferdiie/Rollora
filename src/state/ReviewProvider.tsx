@@ -4,7 +4,7 @@ import { samplePhotos } from '@/data/samplePhotos';
 import type { Photo } from '@/types/photo';
 
 interface Review {
-  /** Position in the photo list. Equal to the list length when finished. */
+  /** Position in the photo list. Past the last photo when finished. */
   index: number;
   /** Move to the next photo. Phase 5 replaces this with recorded decisions. */
   advance: () => void;
@@ -22,7 +22,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Review>(
     () => ({
       index,
-      advance: () => setIndex((current) => Math.min(current + 1, samplePhotos.length)),
+      advance: () => setIndex((current) => current + 1),
       restart: () => setIndex(0),
       marked,
       unmark: (id) => setMarked((photos) => photos.filter((photo) => photo.id !== id)),

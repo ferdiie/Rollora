@@ -1,4 +1,4 @@
-import { fireEvent, within } from '@testing-library/react-native';
+import { act, fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -39,6 +39,17 @@ test.each(['Keep', 'Delete'])('%s moves through the photos to the end', async (a
   }
   expect(screen.getByText("You've reviewed all available photos.")).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
+});
+
+test('a double tap on the last photo does not count past the total', async () => {
+  await open('/review');
+  for (let done = 0; done < samplePhotos.length - 1; done++) await press('Keep');
+  const { onClick } = screen.getByRole('button', { name: 'Keep' }).props;
+  await act(async () => {
+    onClick({ stopPropagation() {} });
+    onClick({ stopPropagation() {} });
+  });
+  expect(screen.getByText('12 of 12 photos reviewed')).toBeTruthy();
 });
 
 test('Close returns Home, and Start Reviewing begins again', async () => {

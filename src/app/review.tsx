@@ -6,10 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { PhotoCard } from '@/components/PhotoCard';
+import { ReturnHome } from '@/components/ReturnHome';
 import { ReviewControls } from '@/components/ReviewControls';
 import { spacing, typography } from '@/constants/theme';
-import { samplePhotos } from '@/data/samplePhotos';
 import { useTheme } from '@/hooks/useTheme';
+import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 import { formatNumber, formatPhotoCount } from '@/utils/format';
 
@@ -17,7 +18,11 @@ export default function ReviewScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { index, advance, marked } = useReview();
-  const photo = samplePhotos.at(index);
+  const { state } = usePhotoLibrary();
+
+  if (state.status !== 'ready') return <ReturnHome />;
+  const { photos } = state;
+  const photo = photos.at(index);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -26,7 +31,7 @@ export default function ReviewScreen() {
         <Text
           maxFontSizeMultiplier={1.5}
           style={[typography.secondary, styles.progress, { color: colors.textSecondary }]}>
-          {`${formatNumber(index)} of ${formatPhotoCount(samplePhotos.length)} reviewed`}
+          {`${formatNumber(Math.min(index, photos.length))} of ${formatPhotoCount(photos.length)} reviewed`}
         </Text>
         <Pressable
           accessibilityRole="button"

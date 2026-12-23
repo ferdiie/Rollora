@@ -7,10 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { PhotoImage } from '@/components/PhotoImage';
+import { ReturnHome } from '@/components/ReturnHome';
 import { ReviewControls } from '@/components/ReviewControls';
 import { darkTheme, spacing } from '@/constants/theme';
-import { samplePhotos } from '@/data/samplePhotos';
 import { ThemeOverride } from '@/hooks/useTheme';
+import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 
 export default function PreviewScreen() {
@@ -18,7 +19,10 @@ export default function PreviewScreen() {
   const router = useRouter();
   const { advance, unmark } = useReview();
   const closing = useRef(false);
-  const photo = samplePhotos.find((item) => item.id === id);
+  const { state } = usePhotoLibrary();
+
+  if (state.status !== 'ready') return <ReturnHome />;
+  const photo = state.photos.find((item) => item.id === id);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
