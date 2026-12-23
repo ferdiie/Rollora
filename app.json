@@ -1,26 +1,32 @@
 {
   "expo": {
-    "name": "SwipeClean",
-    "slug": "swipeclean",
+    "name": "Rollora",
+    "slug": "rollora",
     "version": "1.0.0",
     "platforms": ["ios"],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "swipeclean",
+    "scheme": "rollora",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76,
+          "imageWidth": 160,
           "backgroundColor": "#2563EB"
         }
-      ]
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Rollora shows your photos so you can choose which to keep or delete. Your photos are never uploaded.",
+          "savePhotosPermission": false,
+          "preventAutomaticLimitedAccessAlert": true
+        }
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

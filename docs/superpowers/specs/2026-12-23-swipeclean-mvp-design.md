@@ -1,15 +1,17 @@
-# SwipeClean MVP Design
+# Rollora MVP Design
 
 Date: 2026-12-23
-Status: awaiting approval
+Status: approved
 
-This document amends the SwipeClean PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
+The app was called SwipeClean until 2026-12-23. The PRD, the phase plans and the project folder still use that name.
+
+This document amends the Rollora PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
 
 Items marked **(call)** were chosen by the author of this document, not requested in the PRD.
 
 ## Intent
 
-Cleaning a large iPhone photo library by selecting photos one at a time is slow. SwipeClean shows one photo at a time: swipe right to keep it, swipe left to mark it for deletion. Nothing is deleted until the user reviews the marked photos and confirms.
+Cleaning a large iPhone photo library by selecting photos one at a time is slow. Rollora shows one photo at a time: swipe right to keep it, swipe left to mark it for deletion. Nothing is deleted until the user reviews the marked photos and confirms.
 
 ## Goals
 
@@ -62,7 +64,7 @@ Cleaning a large iPhone photo library by selecting photos one at a time is slow.
 Every accessible photo is in one of three states: pending, keep, or delete. Only keep and delete are stored. A photo with no stored decision is pending.
 
 - **Review order:** pending photos, oldest first by creation time. Ties are broken by ID. **(call)**
-- **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored.
+- **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored. Once shown, a photo stays current until it is decided, even if an older one appears.
 - **Progress:** "X of Y photos reviewed". Y is all accessible photos, and X is those with a decision.
 - **Duplicate input:** a decision counts only if it is for the current photo, so fast swipes and button taps cannot decide twice.
 - **New photos** appear as pending the next time the library is read.
@@ -80,7 +82,7 @@ Stored locally:
 
 No images, filenames, locations, or other photo metadata are stored or logged.
 
-Use the key-value store in `expo-sqlite`, with one entry per decision. **(call)** Each swipe then writes one small record instead of rewriting a list of thousands. The app defines no database tables of its own. All access goes through `reviewService`, so storage can be replaced.
+Use one small `expo-sqlite` table, with one row per decision, plus a second for the current round. Each swipe then writes one small record, and opening the app reads all decisions in one query. The package's key-value store was the original choice, but it needs one query per decision to load them. The owner approved this change on 2026-12-23. All access goes through `reviewService`, so storage can be replaced.
 
 If a decision cannot be saved, the app tells the user. It does not carry on as if progress were safe.
 
@@ -116,7 +118,15 @@ A photo that becomes inaccessible is hidden, but its decision is kept in case ac
 Confirmation text:
 
 > **Delete [number] photos?**
-> They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.
+> If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.
+>
+> You can usually recover them for 30 days from Recently Deleted in the Photos app.
+>
+> If a photo is part of a burst, the whole burst is deleted.
+
+The queue, the summary and Settings explain iCloud too, at the owner's request. The facts come from Apple's support pages [104967](https://support.apple.com/en-us/104967) and [108782](https://support.apple.com/en-us/108782). The app cannot tell whether iCloud Photos is on, so the text says "if".
+
+Testing on 2026-12-23 showed that a burst appears as one photo and is deleted as a whole. The package does not say which photos are bursts, so the app cannot label them.
 
 Results:
 
@@ -137,11 +147,11 @@ Changes from the PRD:
 - **Photo Review:** Undo appears once, in the bottom controls. The top bar holds Close, progress, and a button showing the number marked, which opens the queue.
 - **Full-screen preview:** Keep and Delete record the decision and return to the next photo. When opened from the queue, it offers "Keep" and Back only. **(call)**
 - **Summary:** reviewed, kept, and deleted counts for the current round. "Reviewed" is kept plus deleted. If nothing was deleted, omit "Your gallery is now cleaner." Leaving the summary starts a new round. **(call)**
-- **Settings:** Appearance, Haptic Feedback, Start Over, Privacy, About, and Version.
+- **Settings:** Appearance, Haptic Feedback, Start Over, iCloud and Deleting, Privacy, About, and Version.
 
 If a review ends with nothing marked, skip the queue and go to the summary.
 
-Privacy text: "SwipeClean never uploads your photos." This replaces "Your photos stay on your iPhone", because iCloud may hold copies.
+Privacy text: "Rollora never uploads your photos." This replaces "Your photos stay on your iPhone", because iCloud may hold copies.
 
 Every swipe action also has a labelled button, so the app works with VoiceOver. Reduced Motion is respected. `#9CA3AF` is used for borders and icons but not for text on light backgrounds. Text uses a darker gray token. **(call)**
 
