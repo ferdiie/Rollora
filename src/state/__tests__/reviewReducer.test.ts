@@ -4,6 +4,7 @@ import type { Decision } from '@/types/review';
 import {
   currentPhoto,
   decided,
+  deletionRecorded,
   nextPhoto,
   type ReviewState,
   restarted,
@@ -15,7 +16,7 @@ import {
 } from '../reviewReducer';
 
 const [a, b, c, d] = samplePhotos;
-const empty: ReviewState = { decisions: new Map(), round: 1, history: [], heldId: null };
+const empty: ReviewState = { decisions: new Map(), round: 1, roundDeleted: 0, history: [], heldId: null };
 const choose = (...choices: [string, Decision][]) =>
   choices.reduce((state, [id, decision]) => decided(state, id, decision), empty);
 
@@ -56,8 +57,8 @@ test('Undo skips a photo that is gone and keeps its saved decision', () => {
 
 test('counts only accessible photos, and remembers the rest', () => {
   const state = choose([a.id, 'keep'], [b.id, 'delete'], [c.id, 'delete']);
-  expect(summarize(state, [a, b, c, d])).toEqual({ reviewed: 3, kept: 1, marked: [b, c], roundKept: 1 });
-  expect(summarize(state, [a, c, d])).toEqual({ reviewed: 2, kept: 1, marked: [c], roundKept: 1 });
+  expect(summarize(state, [a, b, c, d])).toEqual({ reviewed: 3, kept: 1, marked: [b, c], roundKept: 1, hasPending: true });
+  expect(summarize(state, [a, c, d])).toEqual({ reviewed: 2, kept: 1, marked: [c], roundKept: 1, hasPending: true });
 });
 
 test('removing from the queue keeps the photo and is not an Undo step', () => {
@@ -74,4 +75,22 @@ test('a new round counts kept photos from zero without forgetting them', () => {
 
 test('starting over forgets everything', () => {
   expect(restarted()).toEqual(empty);
+});
+
+test('recording a deletion forgets the photos, counts them and ends Undo', () => {
+  let state = choose([a.id, 'delete'], [b.id, 'keep'], [c.id, 'delete']);
+  state = deletionRecorded(state, [a.id]);
+  expect(state.roundDeleted).toBe(1);
+  expect(state.history).toEqual([]);
+  expect(summarize(state, [b, c])).toMatchObject({ kept: 1, marked: [c], hasPending: false });
+  state = deletionRecorded(state, [c.id]);
+  expect(state.roundDeleted).toBe(2);
+  expect(roundFinished(state).roundDeleted).toBe(0);
+  // Restored from Recently Deleted: not reviewed, and certainly not marked.
+  expect(currentPhoto(state, [a, b])).toBe(a);
+});
+
+test('a photo deleted just before the app closed is not counted or shown', () => {
+  const state = choose([a.id, 'delete'], [b.id, 'delete']);
+  expect(summarize(state, [b])).toMatchObject({ reviewed: 1, marked: [b] });
 });

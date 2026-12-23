@@ -10,11 +10,16 @@ const photos = [a, b];
 function fakeService() {
   const decisions = new Map<string, SavedDecision>();
   let round = 1;
+  let roundDeleted = 0;
   return {
-    loadReview: jest.fn(() => ({ decisions: new Map(decisions), round })),
+    loadReview: jest.fn(() => ({ decisions: new Map(decisions), round, roundDeleted })),
     saveDecision: jest.fn((id: string, saved: SavedDecision) => void decisions.set(id, saved)),
     removeDecision: jest.fn((id: string) => void decisions.delete(id)),
     saveRound: jest.fn((next: number) => void (round = next)),
+    saveDeletion: jest.fn((ids: string[], total: number) => {
+      ids.forEach((id) => decisions.delete(id));
+      roundDeleted = total;
+    }),
     clearReview: jest.fn(() => {
       decisions.clear();
       round = 1;
@@ -100,12 +105,13 @@ test('undo, unmark, rounds and starting over are all saved', () => {
   expect(service.loadReview()).toEqual({
     decisions: new Map([[a.id, { decision: 'keep', round: 2 }]]),
     round: 2,
+    roundDeleted: 0,
   });
   store.undo(photos);
   expect(service.loadReview().decisions.size).toBe(0);
   store.decide(photos, a.id, 'keep');
   store.startOver();
-  expect(service.loadReview()).toEqual({ decisions: new Map(), round: 1 });
+  expect(service.loadReview()).toEqual({ decisions: new Map(), round: 1, roundDeleted: 0 });
 });
 
 test('the photo on screen stays put when an older one appears', () => {
@@ -114,4 +120,23 @@ test('the photo on screen stays put when an older one appears', () => {
   expect(store.decide(photos, a.id, 'delete')).toBe(false);
   expect(store.decide(photos, b.id, 'keep')).toBe(true);
   expect(store.decide(photos, a.id, 'keep')).toBe(true);
+});
+
+test('a deletion is recorded even if saving fails, because the photos are gone', () => {
+  const service = fakeService();
+  const store = createReviewStore(service, onSaveError);
+  store.decide(photos, a.id, 'delete');
+  service.saveDeletion.mockImplementation(full);
+  store.recordDeletion([a.id]);
+  expect(store.getSnapshot()).toMatchObject({ review: { decisions: new Map(), roundDeleted: 1 } });
+  expect(onSaveError).not.toHaveBeenCalled();
+});
+
+test('stillMarked always reflects the latest choices', () => {
+  const store = createReviewStore(fakeService(), onSaveError);
+  store.decide(photos, a.id, 'delete');
+  store.decide(photos, b.id, 'keep');
+  expect(store.stillMarked([a.id, b.id, 'ph://other'])).toEqual([a.id]);
+  store.unmark(a.id);
+  expect(store.stillMarked([a.id])).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
@@ -8,17 +9,16 @@ import { spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useReview } from '@/state/ReviewProvider';
 
-/** Nothing can be deleted until Phase 6 supplies the real result. */
-const deleted: number = 0;
-
 export default function SummaryScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { roundKept, finishRound } = useReview();
+  const { roundKept, roundDeleted, hasPending, finishRound } = useReview();
+  // Leaving starts a new round, which must not reset the numbers while the screen closes.
+  const [result] = useState({ kept: roundKept, deleted: roundDeleted, hasPending });
 
-  const leave = () => {
+  const leaveTo = (href: '/' | '/review') => () => {
     finishRound();
-    router.dismissTo('/');
+    router.dismissTo(href);
   };
 
   return (
@@ -28,20 +28,25 @@ export default function SummaryScreen() {
       contentInsetAdjustmentBehavior="automatic">
       <SymbolView name="checkmark.circle.fill" size={72} tintColor={colors.keep} />
       <Text accessibilityRole="header" style={[typography.title, styles.text, { color: colors.text }]}>
-        Review Complete!
+        {result.hasPending && result.deleted > 0 ? 'Photos Deleted' : 'Review Complete!'}
       </Text>
-      {deleted > 0 && (
+      {result.deleted > 0 && (
         <Text style={[typography.body, styles.text, { color: colors.textSecondary }]}>
           Your gallery is now cleaner.
         </Text>
       )}
       <View style={styles.stats}>
-        <StatTile label="Reviewed" value={roundKept + deleted} />
-        <StatTile label="Kept" value={roundKept} />
-        <StatTile label="Deleted" value={deleted} />
+        <StatTile label="Reviewed" value={result.kept + result.deleted} />
+        <StatTile label="Kept" value={result.kept} />
+        <StatTile label="Deleted" value={result.deleted} />
       </View>
-      <View style={styles.button}>
-        <AppButton label="Back to Home" onPress={leave} />
+      <View style={styles.buttons}>
+        {result.hasPending && <AppButton label="Continue Reviewing" onPress={leaveTo('/review')} />}
+        <AppButton
+          label="Back to Home"
+          variant={result.hasPending ? 'secondary' : 'primary'}
+          onPress={leaveTo('/')}
+        />
       </View>
     </ScrollView>
   );
@@ -51,5 +56,5 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
   text: { textAlign: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.md },
-  button: { alignSelf: 'stretch' },
+  buttons: { alignSelf: 'stretch', gap: spacing.sm },
 });

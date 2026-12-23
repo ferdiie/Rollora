@@ -22,12 +22,20 @@ interface Review {
   marked: Photo[];
   /** Kept in the current round, for the summary. */
   roundKept: number;
+  /** Deleted in the current round. */
+  roundDeleted: number;
+  /** Whether accessible photos are still waiting for review. */
+  hasPending: boolean;
   canUndo: boolean;
   /** Returns false if nothing was recorded. */
   decide: (photoId: string, decision: Decision) => boolean;
   undo: () => void;
   /** Takes a photo out of the deletion queue by keeping it. Returns false if it was not saved. */
   unmark: (photoId: string) => boolean;
+  /** The given photos that are marked right now, even if this screen has not updated yet. */
+  stillMarked: (photoIds: string[]) => string[];
+  /** Call only for photos confirmed gone from the library. */
+  recordDeletion: (photoIds: string[]) => void;
   finishRound: () => void;
   startOver: () => void;
 }
@@ -55,10 +63,13 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
       current: currentPhoto(saved, photos),
       next: nextPhoto(saved, photos),
       ...summarize(saved, photos),
+      roundDeleted: saved.roundDeleted,
       canUndo: undoTarget(saved, photos) !== null,
       decide: (photoId, decision) => store.decide(photos, photoId, decision),
       undo: () => store.undo(photos),
       unmark: store.unmark,
+      stillMarked: store.stillMarked,
+      recordDeletion: store.recordDeletion,
       finishRound: store.finishRound,
       startOver: store.startOver,
     };

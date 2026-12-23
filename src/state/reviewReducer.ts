@@ -11,7 +11,7 @@ export interface ReviewState extends SavedReview {
 }
 
 export function restarted(): ReviewState {
-  return { decisions: new Map(), round: 1, history: [], heldId: null };
+  return { decisions: new Map(), round: 1, roundDeleted: 0, history: [], heldId: null };
 }
 
 function firstPending(state: ReviewState, photos: Photo[], exceptId?: string): Photo | null {
@@ -66,8 +66,19 @@ export function unmarked(state: ReviewState, photoId: string): ReviewState {
   return { ...state, decisions: withDecision(state, photoId, 'keep') };
 }
 
+/** Forgets photos that are gone from the library. Undo can't go back past a deletion. */
+export function deletionRecorded(state: ReviewState, photoIds: string[]): ReviewState {
+  const deleted = new Set(photoIds);
+  return {
+    ...state,
+    decisions: new Map([...state.decisions].filter(([id]) => !deleted.has(id))),
+    roundDeleted: state.roundDeleted + photoIds.length,
+    history: [],
+  };
+}
+
 export function roundFinished(state: ReviewState): ReviewState {
-  return { ...state, round: state.round + 1 };
+  return { ...state, round: state.round + 1, roundDeleted: 0 };
 }
 
 export function summarize(state: ReviewState, photos: Photo[]) {
@@ -82,5 +93,6 @@ export function summarize(state: ReviewState, photos: Photo[]) {
       if (saved.round === state.round) roundKept++;
     }
   }
-  return { reviewed: kept + marked.length, kept, marked, roundKept };
+  const reviewed = kept + marked.length;
+  return { reviewed, kept, marked, roundKept, hasPending: reviewed < photos.length };
 }

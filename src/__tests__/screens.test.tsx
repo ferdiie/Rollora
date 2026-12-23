@@ -187,18 +187,17 @@ describe('Preview', () => {
   });
 });
 
-test('The queue cannot delete yet, and removing a photo keeps it', async () => {
+test('Removing a photo from the queue keeps it', async () => {
   resetStorage('delete', 'delete');
   await open('/');
   await press('2 photos marked for deletion');
-  expect(button('Delete Selected Photos')).toBeDisabled();
-  expect(screen.getByText("Deleting isn't available yet. Your marked photos are saved.")).toBeTruthy();
   const removeFirst = () =>
     fireEvent.press(screen.getAllByRole('button', { name: /^Remove photo/ })[0]);
   await removeFirst();
   expect(screen.getByText('1 photo marked for deletion')).toBeTruthy();
   await removeFirst();
   expect(screen.getByText('No photos marked for deletion.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Delete Selected Photos' })).toBeNull();
 });
 
 describe('Settings', () => {

@@ -1,5 +1,6 @@
 import {
   addListener,
+  Asset,
   AssetField,
   getPermissionsAsync,
   MediaType,
@@ -52,6 +53,24 @@ function oldestFirst(a: Photo, b: Photo): number {
 /** Lets someone with limited access choose which photos the app may see. */
 export async function openLimitedPicker(): Promise<void> {
   await presentPermissionsPicker(['photo']);
+}
+
+/** iOS reports a declined prompt as an error. This is its code, PHPhotosError.userCancelled. */
+const USER_CANCELLED = /PHPhotosErrorDomain\D*3072(?!\d)/;
+
+/**
+ * Deletes photos with one request, which iOS asks the user to approve.
+ * This is the only place in the app that can delete, and only deletionService may call it.
+ */
+export async function deletePhotos(ids: string[]): Promise<'done' | 'cancelled'> {
+  if (ids.length === 0) throw new Error('No photos to delete');
+  try {
+    await Asset.delete(ids.map((id) => new Asset(id)));
+    return 'done';
+  } catch (error) {
+    if (error instanceof Error && USER_CANCELLED.test(error.message)) return 'cancelled';
+    throw error;
+  }
 }
 
 /**

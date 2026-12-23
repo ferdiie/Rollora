@@ -5,6 +5,7 @@ import type { Decision } from '@/types/review';
 import {
   currentPhoto,
   decided,
+  deletionRecorded,
   restarted,
   type ReviewState,
   roundFinished,
@@ -85,6 +86,25 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
       const next = unmarked(review, photoId);
       if (next === review) return false;
       return commit(next, () => service.saveDecision(photoId, { decision: 'keep', round: review.round }));
+    },
+
+    /** The given photos that are marked for deletion right now. */
+    stillMarked(photoIds: string[]): string[] {
+      if (snapshot.status !== 'ready') return [];
+      const { decisions } = snapshot.review;
+      return photoIds.filter((id) => decisions.get(id)?.decision === 'delete');
+    },
+
+    /** The photos are already gone, so this takes effect even if saving it fails. */
+    recordDeletion(photoIds: string[]) {
+      if (snapshot.status !== 'ready') return;
+      const review = deletionRecorded(snapshot.review, photoIds);
+      try {
+        service.saveDeletion(photoIds, review.roundDeleted);
+      } catch {
+        // Leftover decisions are harmless: photos that no longer exist are never shown or counted.
+      }
+      set({ status: 'ready', review });
     },
 
     finishRound() {
