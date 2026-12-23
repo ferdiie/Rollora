@@ -63,7 +63,7 @@ test('a failed save changes nothing and says so', () => {
   store.unmark(a.id);
   store.finishRound();
   store.startOver();
-  expect(onSaveError).toHaveBeenCalledTimes(5);
+  expect(onSaveError.mock.calls.flat()).toEqual(['swipe', 'change', 'change', 'change', 'change']);
   expect(store.getSnapshot()).toBe(before);
 });
 

@@ -1,41 +1,50 @@
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-import { press } from '@/testing/swipe';
+import { resetStorage } from '@/testing/mockReviewService';
+import { openTab } from '@/testing/swipe';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 jest.mock('@/state/PhotoLibraryProvider', () => jest.requireActual('@/testing/mockLibrary'));
 jest.mock('@/services/reviewService', () => jest.requireActual('@/testing/mockReviewService'));
 
 const APP_DIR = './src/app';
+beforeEach(() => resetStorage());
 
 test.each([
-  ['/', 'Rollora'],
-  ['/review', '0 of 12 photos reviewed'],
-  ['/preview', 'This photo is no longer available.'],
-  ['/deletion-queue', 'Review Before Deleting'],
-  ['/summary', 'Review Complete!'],
-  ['/settings', 'Settings'],
+  ['/', '12 left'],
+  ['/trash', 'Your trash is empty'],
+  ['/settings', '0 of 12 photos sorted'],
+  ['/preview', 'This photo is no longer available'],
 ])('%s opens its screen', async (initialUrl, text) => {
   await renderRouter(APP_DIR, { initialUrl });
-
   expect(screen).toHavePathname(initialUrl);
-  expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  expect(screen.getByText(text)).toBeTruthy();
 });
 
-test('the main flow goes from Home to the summary and back', async () => {
-  await renderRouter(APP_DIR, { initialUrl: '/' });
+test('the deleted screen needs a deletion', async () => {
+  await renderRouter(APP_DIR, { initialUrl: '/deleted' });
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('12 left')).toBeTruthy();
+});
 
-  await press('Start Reviewing');
-  expect(screen).toHavePathname('/review');
-  for (let count = 0; count < 12; count++) await press('Keep');
-  await press('See Summary');
-  expect(screen).toHavePathname('/summary');
-  await press('Back to Home');
+test('the tabs lead everywhere and show how much is in the trash', async () => {
+  resetStorage('delete', 'delete');
+  await renderRouter(APP_DIR, { initialUrl: '/' });
+  expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual([
+    'Swipe',
+    'Trash, 2 photos',
+    'Settings',
+  ]);
+  await openTab(/^Trash/);
+  expect(screen).toHavePathname('/trash');
+  expect(screen.getByRole('tab', { name: /^Trash/ })).toBeSelected();
+  await openTab('Settings');
+  expect(screen).toHavePathname('/settings');
+  await openTab('Swipe');
   expect(screen).toHavePathname('/');
 });
 
 test('an unknown link shows the not-found screen', async () => {
   await renderRouter(APP_DIR, { initialUrl: '/does-not-exist' });
-
   expect(screen.getByText('Unmatched Route')).toBeTruthy();
 });

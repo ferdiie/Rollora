@@ -3,23 +3,28 @@ import 'expo-router/testing-library';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { samplePhotos } from '@/testing/samplePhotos';
 import { settle, swipe } from '@/testing/swipe';
 
-import { SwipeCard, type SwipeCardHandle } from '../SwipeCard';
+import { SwipeCard } from '../SwipeCard';
+import type { SwipeableHandle } from '../Swipeable';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 
 const onDecide = jest.fn();
 const onOpen = jest.fn();
-const ref = createRef<SwipeCardHandle>();
-const show = (active = true) =>
-  render(
+const ref = createRef<SwipeableHandle>();
+function Deck({ active }: { active: boolean }) {
+  const drag = useSharedValue(0);
+  return (
     <GestureHandlerRootView>
-      <SwipeCard ref={ref} photo={samplePhotos[0]} active={active} onDecide={onDecide} onOpen={onOpen} />
+      <SwipeCard ref={ref} photo={samplePhotos[0]} active={active} drag={drag} onDecide={onDecide} onOpen={onOpen} />
     </GestureHandlerRootView>
   );
+}
+const show = (active = true) => render(<Deck active={active} />);
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -73,4 +78,11 @@ test('the waiting card ignores swipes and VoiceOver', async () => {
   await act(async () => ref.current?.swipe('keep'));
   await settle();
   expect(onDecide).not.toHaveBeenCalled();
+});
+
+test('only the current photo shows its date', async () => {
+  await show();
+  expect(screen.getByText('March 4, 2024')).toBeTruthy();
+  await screen.rerender(<Deck active={false} />);
+  expect(screen.queryByText('March 4, 2024', { includeHiddenElements: true })).toBeNull();
 });

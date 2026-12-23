@@ -14,6 +14,8 @@ import {
   unmarked,
 } from './reviewReducer';
 
+type OnSaveError = (what: 'swipe' | 'change') => void;
+
 export type ReviewSnapshot = { status: 'ready'; review: ReviewState } | { status: 'error' };
 
 type DerivedReview = ReturnType<typeof deriveReview>;
@@ -22,7 +24,7 @@ type DerivedReview = ReturnType<typeof deriveReview>;
  * Holds the review outside React, so a second tap always sees the result of the first.
  * Every change is saved before it takes effect. If saving fails, nothing changes.
  */
-export function createReviewStore(service: typeof reviewService, onSaveError: () => void) {
+export function createReviewStore(service: typeof reviewService, onSaveError: OnSaveError) {
   const listeners = new Set<() => void>();
   let snapshot = load();
   let latest: { review: ReviewState; photos: Photo[]; result: DerivedReview } | null = null;
@@ -48,11 +50,11 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
     listeners.forEach((listener) => listener());
   }
 
-  function commit(review: ReviewState, save: () => void): boolean {
+  function commit(review: ReviewState, save: () => void, what: 'swipe' | 'change' = 'change'): boolean {
     try {
       save();
     } catch {
-      onSaveError();
+      onSaveError(what);
       return false;
     }
     set({ status: 'ready', review });
@@ -83,8 +85,10 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
       const { review } = snapshot;
       const { current, next } = derive(review, photos);
       if (current?.id !== photoId) return false;
-      return commit(decided(review, photoId, decision, next?.id), () =>
-        service.saveDecision(photoId, { decision, round: review.round })
+      return commit(
+        decided(review, photoId, decision, next?.id),
+        () => service.saveDecision(photoId, { decision, round: review.round }),
+        'swipe'
       );
     },
 

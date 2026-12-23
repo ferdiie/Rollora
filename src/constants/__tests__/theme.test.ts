@@ -1,4 +1,3 @@
-import { palette } from '../colors';
 import { darkTheme, getTheme, lightTheme } from '../theme';
 
 function luminance(hex: string): number {
@@ -14,19 +13,6 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-test('palette matches the PRD', () => {
-  expect(palette).toEqual({
-    blue: '#2563EB',
-    green: '#16A34A',
-    red: '#DC2626',
-    gray: '#9CA3AF',
-    white: '#FFFFFF',
-    nearBlack: '#111111',
-    lightGray: '#F3F4F6',
-    darkGray: '#1F2937',
-  });
-});
-
 test('uses the dark theme only when the iPhone reports dark', () => {
   expect(getTheme('dark')).toBe(darkTheme);
   expect(getTheme('light')).toBe(lightTheme);
@@ -38,10 +24,17 @@ test.each([
   ['light', lightTheme],
   ['dark', darkTheme],
 ])('%s theme text is readable', (_name, { colors }) => {
-  for (const text of [colors.text, colors.textSecondary]) {
-    for (const behind of [colors.background, colors.surface]) {
-      expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
-    }
+  const pairs = [
+    ...[colors.text, colors.textSecondary, colors.accentText].flatMap((text) => [
+      [text, colors.background],
+      [text, colors.card],
+    ]),
+    [colors.text, colors.control],
+    [colors.onAccent, colors.accent],
+    [colors.onStrong, colors.strong],
+    ['#FFFFFF', colors.destructive],
+  ];
+  for (const [text, behind] of pairs) {
+    expect([text, behind, contrast(text, behind) >= 4.5]).toEqual([text, behind, true]);
   }
-  expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
 });
