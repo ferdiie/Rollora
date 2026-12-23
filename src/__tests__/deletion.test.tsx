@@ -1,5 +1,6 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import { notificationAsync } from 'expo-haptics';
 import { Alert } from 'react-native';
 
 import * as photoService from '@/services/photoService';
@@ -28,6 +29,7 @@ async function deleteFromLibrary(requested: string[]): Promise<'done'> {
 
 beforeEach(() => {
   alert.mockClear();
+  jest.mocked(notificationAsync).mockClear();
   mocked.deletePhotos.mockReset().mockImplementation(deleteFromLibrary);
   library = samplePhotos;
   mocked.getAccess.mockResolvedValue('all');
@@ -57,7 +59,7 @@ test('asks first with the agreed words, and Cancel requests nothing', async () =
   const [title, message, buttons] = alert.mock.calls[0];
   expect(title).toBe('Delete 2 photos?');
   expect(message).toBe(
-    "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time."
+    "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.\n\nIf a photo is part of a burst, the whole burst is deleted."
   );
   expect(buttons?.map(({ text, style }) => [text, style])).toEqual([
     ['Cancel', 'cancel'],
@@ -72,6 +74,7 @@ test('deleting partway through reports it and continues the review', async () =>
   await confirm();
   expect(mocked.deletePhotos.mock.calls).toEqual([[[ids[0], ids[1]]]]);
   expect(screen).toHavePathname('/summary');
+  expect(notificationAsync).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Photos Deleted')).toBeTruthy();
   expect(screen.queryByText('Review Complete!')).toBeNull();
   for (const label of ['Reviewed: 3', 'Kept: 1', 'Deleted: 2']) {
@@ -152,6 +155,7 @@ test.each([
   await confirm();
   expect(screen).toHavePathname('/deletion-queue');
   expect([lastAlert()[0], lastAlert()[1]]).toEqual(expected);
+  expect(notificationAsync).not.toHaveBeenCalled();
   expect(screen.getByText('2 photos marked for deletion')).toBeTruthy();
   expect(loadReview().decisions.size).toBe(2);
 });

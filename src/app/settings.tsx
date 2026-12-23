@@ -1,16 +1,39 @@
 import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { OptionGroup } from '@/components/OptionGroup';
 import { SettingsRow } from '@/components/SettingsRow';
 import { radius, spacing, typography } from '@/constants/theme';
+import { useHaptics } from '@/hooks/useHaptics';
+import { useSettings } from '@/hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { useReview } from '@/state/ReviewProvider';
+import type { AppearanceSetting } from '@/types/settings';
+
+const APPEARANCES: { value: AppearanceSetting; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+const PRIVACY = [
+  'SwipeClean never uploads your photos. There is no account, and the app has no server.',
+  'It saves only your choices, your settings, and the photo IDs it needs to remember them. Start Over clears your choices.',
+  'Photos stored in iCloud are downloaded by iOS when you view them.',
+];
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { status, startOver } = useReview();
+  const { settings, update } = useSettings();
+  const haptics = useHaptics();
+
+  const changeHaptics = (enabled: boolean) => {
+    update({ haptics: enabled });
+    if (enabled) haptics.sample();
+  };
 
   const confirmStartOver = () =>
     Alert.alert(
@@ -21,7 +44,6 @@ export default function SettingsScreen() {
         { text: 'Start Over', style: 'destructive', onPress: startOver },
       ]
     );
-  const note = [typography.secondary, { color: colors.textSecondary }];
 
   return (
     <ScrollView
@@ -33,12 +55,20 @@ export default function SettingsScreen() {
       </Text>
 
       <Section title="Preferences">
-        <SettingsRow label="Appearance" value="System" disabled />
-        <SettingsRow label="Haptic Feedback" disabled>
-          <Switch accessibilityLabel="Haptic Feedback" value disabled />
+        <OptionGroup
+          label="Appearance"
+          options={APPEARANCES}
+          value={settings.appearance}
+          onChange={(appearance) => update({ appearance })}
+        />
+        <SettingsRow label="Haptic Feedback">
+          <Switch
+            accessibilityLabel="Haptic Feedback"
+            value={settings.haptics}
+            onValueChange={changeHaptics}
+          />
         </SettingsRow>
       </Section>
-      <Text style={note}>These settings will work in a later version.</Text>
 
       <Section title="Progress">
         <Text style={[typography.body, styles.paragraph, { color: colors.text }]}>
@@ -53,10 +83,17 @@ export default function SettingsScreen() {
       />
 
       <Section title="Privacy">
-        <Text style={[typography.body, styles.paragraph, { color: colors.text }]}>
-          SwipeClean never uploads your photos. Everything happens on your iPhone, with no account.
-        </Text>
+        {PRIVACY.map((text) => (
+          <Text key={text} style={[typography.body, styles.paragraph, { color: colors.text }]}>
+            {text}
+          </Text>
+        ))}
       </Section>
+      <AppButton
+        label="Open iPhone Settings"
+        variant="secondary"
+        onPress={() => void Linking.openSettings()}
+      />
 
       <Section title="About">
         <Text style={[typography.body, styles.paragraph, { color: colors.text }]}>
@@ -84,6 +121,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   section: { gap: spacing.sm, marginTop: spacing.sm },
-  group: { borderRadius: radius.md, paddingHorizontal: spacing.md },
-  paragraph: { paddingVertical: spacing.md },
+  group: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  paragraph: { paddingVertical: spacing.sm },
 });

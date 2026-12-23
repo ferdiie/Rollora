@@ -7,6 +7,7 @@ import { AppButton } from '@/components/AppButton';
 import { EmptyState } from '@/components/EmptyState';
 import { PhotoGrid } from '@/components/PhotoGrid';
 import { spacing, typography } from '@/constants/theme';
+import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { deleteMarkedPhotos } from '@/services/deletionService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
@@ -19,6 +20,7 @@ export default function DeletionQueueScreen() {
   const { reload } = usePhotoLibrary();
   const { marked, unmark, stillMarked, recordDeletion } = useReview();
   const [deleting, setDeleting] = useState(false);
+  const haptics = useHaptics();
   const running = useRef(false);
 
   const runDeletion = async (confirmedIds: string[]) => {
@@ -34,6 +36,7 @@ export default function DeletionQueueScreen() {
     switch (result.status) {
       case 'deleted':
         recordDeletion(result.deletedIds);
+        haptics.deleted();
         if (result.remaining === 0) router.push('/summary');
         else Alert.alert("Some photos couldn't be deleted", 'Please try again.');
         break;
@@ -64,7 +67,7 @@ export default function DeletionQueueScreen() {
     const shownIds = marked.map(({ id }) => id);
     Alert.alert(
       `Delete ${formatPhotoCount(shownIds.length)}?`,
-      "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.",
+      "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.\n\nIf a photo is part of a burst, the whole burst is deleted.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete Photos', style: 'destructive', onPress: () => void runDeletion(shownIds) },

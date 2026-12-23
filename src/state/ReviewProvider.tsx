@@ -29,7 +29,8 @@ interface Review {
   canUndo: boolean;
   /** Returns false if nothing was recorded. */
   decide: (photoId: string, decision: Decision) => boolean;
-  undo: () => void;
+  /** Returns false if nothing was undone. */
+  undo: () => boolean;
   /** Takes a photo out of the deletion queue by keeping it. Returns false if it was not saved. */
   unmark: (photoId: string) => boolean;
   /** The given photos that are marked right now, even if this screen has not updated yet. */

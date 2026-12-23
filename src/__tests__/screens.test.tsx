@@ -1,7 +1,10 @@
 import { act, fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { impactAsync, selectionAsync } from 'expo-haptics';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
+import { darkTheme, lightTheme } from '@/constants/theme';
+import { updateSettings } from '@/state/settingsStore';
 import { failSaves, loadReview, resetStorage } from '@/testing/mockReviewService';
 import { samplePhotos } from '@/testing/samplePhotos';
 import { press, settle, swipe } from '@/testing/swipe';
@@ -24,6 +27,9 @@ const all = (decision: 'keep' | 'delete') => samplePhotos.map(() => decision);
 beforeEach(() => {
   alert.mockClear();
   resetStorage();
+  updateSettings({ appearance: 'system', haptics: true });
+  jest.mocked(impactAsync).mockClear();
+  jest.mocked(selectionAsync).mockClear();
 });
 
 describe('Home', () => {
@@ -156,6 +162,21 @@ describe('Review', () => {
   });
 });
 
+test('haptics follow recorded choices only', async () => {
+  await open('/review');
+  failSaves(true);
+  await press('Keep');
+  expect(impactAsync).not.toHaveBeenCalled();
+  failSaves(false);
+  await press('Keep');
+  await press('Delete');
+  await press('View photo full screen');
+  await press('Keep');
+  expect(jest.mocked(impactAsync).mock.calls.flat()).toEqual(['light', 'medium', 'light']);
+  await press('Undo');
+  expect(selectionAsync).toHaveBeenCalledTimes(1);
+});
+
 describe('Preview', () => {
   test('stays open when the decision was not saved', async () => {
     await open('/review');
@@ -201,12 +222,44 @@ test('Removing a photo from the queue keeps it', async () => {
 });
 
 describe('Settings', () => {
-  test('lists its options, with unfinished ones disabled', async () => {
+  test('explains privacy and shows the version', async () => {
     await open('/settings');
-    expect(screen.getByText('Appearance')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Haptic Feedback' })).toBeDisabled();
-    expect(screen.getByText(/never uploads your photos/)).toBeTruthy();
+    for (const text of [
+      'SwipeClean never uploads your photos. There is no account, and the app has no server.',
+      'It saves only your choices, your settings, and the photo IDs it needs to remember them. Start Over clears your choices.',
+      'Photos stored in iCloud are downloaded by iOS when you view them.',
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await press('Open iPhone Settings');
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/later version/)).toBeNull();
     expect(within(screen.getByLabelText('Version: 1.0.0')).getByText('1.0.0')).toBeTruthy();
+  });
+
+  test('changes the appearance at once', async () => {
+    await open('/settings');
+    const option = (name: string) => screen.getByRole('radio', { name });
+    const titleColor = () =>
+      StyleSheet.flatten(screen.getByRole('header', { name: 'Settings' }).props.style).color;
+    expect(option('System')).toBeSelected();
+    await fireEvent.press(option('Dark'));
+    expect(option('Dark')).toBeSelected();
+    expect(option('System')).not.toBeSelected();
+    expect(titleColor()).toBe(darkTheme.colors.text);
+    await fireEvent.press(option('Light'));
+    expect(titleColor()).toBe(lightTheme.colors.text);
+  });
+
+  test('turns haptics off and on, with a tap to confirm', async () => {
+    await open('/settings');
+    const toggle = () => screen.getByRole('switch', { name: 'Haptic Feedback' });
+    await fireEvent(toggle(), 'valueChange', false);
+    expect(toggle().props.value).toBe(false);
+    expect(impactAsync).not.toHaveBeenCalled();
+    await fireEvent(toggle(), 'valueChange', true);
+    expect(impactAsync).toHaveBeenCalledTimes(1);
   });
 
   test('Start Over asks first, then clears every choice', async () => {

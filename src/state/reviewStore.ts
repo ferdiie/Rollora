@@ -74,10 +74,12 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
       );
     },
 
-    undo(photos: Photo[]) {
-      if (snapshot.status !== 'ready') return;
+    /** Returns false if nothing was undone. */
+    undo(photos: Photo[]): boolean {
+      if (snapshot.status !== 'ready') return false;
       const photoId = undoTarget(snapshot.review, photos);
-      if (photoId) commit(undone(snapshot.review, photoId), () => service.removeDecision(photoId));
+      if (!photoId) return false;
+      return commit(undone(snapshot.review, photoId), () => service.removeDecision(photoId));
     },
 
     unmark(photoId: string): boolean {

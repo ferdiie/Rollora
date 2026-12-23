@@ -10,14 +10,17 @@ import { PhotoImage } from '@/components/PhotoImage';
 import { ReturnHome } from '@/components/ReturnHome';
 import { ReviewControls } from '@/components/ReviewControls';
 import { darkTheme, spacing } from '@/constants/theme';
+import { useHaptics } from '@/hooks/useHaptics';
 import { ThemeOverride } from '@/hooks/useTheme';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
+import type { Decision } from '@/types/review';
 
 export default function PreviewScreen() {
   const { id, from } = useLocalSearchParams<{ id?: string; from?: 'review' | 'queue' }>();
   const router = useRouter();
   const { status, decide, unmark } = useReview();
+  const haptics = useHaptics();
   const closing = useRef(false);
   const { state } = usePhotoLibrary();
 
@@ -27,9 +30,10 @@ export default function PreviewScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   /** A second tap while the screen is closing must not count again. */
-  const closeAfter = (save: () => boolean) => () => {
+  const closeAfter = (decision: Decision, save: () => boolean) => () => {
     if (closing.current || !save()) return;
     closing.current = true;
+    haptics.decided(decision);
     close();
   };
 
@@ -52,12 +56,12 @@ export default function PreviewScreen() {
               <PhotoImage photo={photo} contentFit="contain" style={styles.fill} />
             </ScrollView>
             {from === 'queue' ? (
-              <ReviewControls showUndo={false} onKeep={closeAfter(() => unmark(photo.id))} />
+              <ReviewControls showUndo={false} onKeep={closeAfter('keep', () => unmark(photo.id))} />
             ) : (
               <ReviewControls
                 showUndo={false}
-                onDelete={closeAfter(() => decide(photo.id, 'delete'))}
-                onKeep={closeAfter(() => decide(photo.id, 'keep'))}
+                onDelete={closeAfter('delete', () => decide(photo.id, 'delete'))}
+                onKeep={closeAfter('keep', () => decide(photo.id, 'keep'))}
               />
             )}
           </>

@@ -9,18 +9,16 @@ interface SettingsRowProps {
   value?: string;
   /** A control shown at the end of the row, which names itself for VoiceOver. */
   children?: ReactNode;
-  disabled?: boolean;
 }
 
-export function SettingsRow({ label, value, children, disabled = false }: SettingsRowProps) {
+export function SettingsRow({ label, value, children }: SettingsRowProps) {
   const { colors } = useTheme();
 
   return (
     <View
       accessible={!children}
       accessibilityLabel={value ? `${label}: ${value}` : undefined}
-      accessibilityState={{ disabled }}
-      style={[styles.row, { opacity: disabled ? 0.5 : 1 }]}>
+      style={styles.row}>
       <Text style={[typography.body, styles.label, { color: colors.text }]}>{label}</Text>
       {value && <Text style={[typography.body, { color: colors.textSecondary }]}>{value}</Text>}
       {children}

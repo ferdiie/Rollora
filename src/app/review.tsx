@@ -11,9 +11,11 @@ import { ReturnHome } from '@/components/ReturnHome';
 import { ReviewControls } from '@/components/ReviewControls';
 import { SwipeCard, type SwipeCardHandle } from '@/components/SwipeCard';
 import { spacing, typography } from '@/constants/theme';
+import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
+import type { Decision } from '@/types/review';
 import { formatNumber, formatPhotoCount } from '@/utils/format';
 
 export default function ReviewScreen() {
@@ -21,10 +23,19 @@ export default function ReviewScreen() {
   const router = useRouter();
   const { state } = usePhotoLibrary();
   const { status, current, next, reviewed, marked, roundKept, canUndo, decide, undo } = useReview();
+  const haptics = useHaptics();
   const card = useRef<SwipeCardHandle>(null);
 
   if (state.status !== 'ready' || status === 'error') return <ReturnHome />;
 
+  const record = (photoId: string, decision: Decision) => {
+    const recorded = decide(photoId, decision);
+    if (recorded) haptics.decided(decision);
+    return recorded;
+  };
+  const stepBack = () => {
+    if (undo()) haptics.undone();
+  };
   const openQueue = () => router.push('/deletion-queue');
   const whatNext =
     marked.length > 0
@@ -69,7 +80,7 @@ export default function ReviewScreen() {
                     ref={photo === current ? card : undefined}
                     photo={photo}
                     active={photo === current}
-                    onDecide={(decision) => decide(photo.id, decision)}
+                    onDecide={(decision) => record(photo.id, decision)}
                     onOpen={() =>
                       router.push({ pathname: '/preview', params: { id: photo.id, from: 'review' } })
                     }
@@ -79,7 +90,7 @@ export default function ReviewScreen() {
           </View>
           <ReviewControls
             onDelete={() => card.current?.swipe('delete')}
-            onUndo={canUndo ? undo : undefined}
+            onUndo={canUndo ? stepBack : undefined}
             onKeep={() => card.current?.swipe('keep')}
           />
         </>
@@ -90,7 +101,7 @@ export default function ReviewScreen() {
             title="You've reviewed all available photos."
             action={whatNext}
           />
-          {canUndo && <AppButton label="Undo" variant="secondary" onPress={undo} />}
+          {canUndo && <AppButton label="Undo" variant="secondary" onPress={stepBack} />}
         </>
       )}
     </SafeAreaView>

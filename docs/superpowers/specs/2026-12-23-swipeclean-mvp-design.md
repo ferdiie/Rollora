@@ -118,6 +118,8 @@ Confirmation text:
 > **Delete [number] photos?**
 > They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.
 
+The confirmation also says: "If a photo is part of a burst, the whole burst is deleted." Testing on 2026-12-23 showed that a burst appears as one photo and is deleted as a whole. The package does not say which photos are bursts, so the app cannot label them.
+
 Results:
 
 - **Success:** the deleted count is the number of requested photos now missing from the library. Their decisions are cleared.
