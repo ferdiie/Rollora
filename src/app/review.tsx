@@ -23,6 +23,7 @@ export default function ReviewScreen() {
   if (state.status !== 'ready') return <ReturnHome />;
   const { photos } = state;
   const photo = photos.at(index);
+  const next = photos.at(index + 1);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -31,7 +32,7 @@ export default function ReviewScreen() {
         <Text
           maxFontSizeMultiplier={1.5}
           style={[typography.secondary, styles.progress, { color: colors.textSecondary }]}>
-          {`${formatNumber(Math.min(index, photos.length))} of ${formatPhotoCount(photos.length)} reviewed`}
+          {`${formatNumber(index)} of ${formatPhotoCount(photos.length)} reviewed`}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -55,7 +56,18 @@ export default function ReviewScreen() {
             accessibilityLabel="View photo full screen"
             onPress={() => router.push({ pathname: '/preview', params: { id: photo.id, from: 'review' } })}
             style={styles.card}>
-            <PhotoCard photo={photo} />
+            {/* The next photo loads unseen underneath, so it is ready when its turn comes. */}
+            {[next, photo].map(
+              (item) =>
+                item && (
+                  <View
+                    key={item.id}
+                    accessibilityElementsHidden={item !== photo}
+                    style={[StyleSheet.absoluteFill, item !== photo && styles.hidden]}>
+                    <PhotoCard photo={item} />
+                  </View>
+                )
+            )}
           </Pressable>
           <Text style={[typography.secondary, styles.note, { color: colors.textSecondary }]}>
             {"Preview: choices aren't saved yet."}
@@ -92,5 +104,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   card: { flex: 1 },
+  hidden: { opacity: 0 },
   note: { textAlign: 'center' },
 });

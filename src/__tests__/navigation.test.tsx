@@ -3,6 +3,8 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
+jest.mock('@/state/PhotoLibraryProvider', () => jest.requireActual('@/testing/mockLibrary'));
+jest.mock('@/state/ReviewProvider', () => jest.requireActual('@/testing/mockReview'));
 
 const APP_DIR = './src/app';
 

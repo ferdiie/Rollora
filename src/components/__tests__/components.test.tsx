@@ -13,8 +13,7 @@ import { StatTile } from '../StatTile';
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 
 const photo: Photo = {
-  id: 'a',
-  source: 'ph://a',
+  id: 'ph://a',
   width: 300,
   height: 400,
   createdAt: new Date(2024, 2, 4, 12).getTime(),

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { samplePhotos } from '@/data/samplePhotos';
+import { samplePhotos } from '@/testing/samplePhotos';
 import type { LibraryState } from '@/types/library';
 
 import { HomeContent } from '../HomeContent';

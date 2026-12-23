@@ -20,6 +20,14 @@
           "imageWidth": 76,
           "backgroundColor": "#2563EB"
         }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "SwipeClean shows your photos so you can choose which to keep or delete. Your photos are never uploaded.",
+          "savePhotosPermission": false,
+          "preventAutomaticLimitedAccessAlert": true
+        }
       ]
     ],
     "experiments": {

@@ -1,7 +1,10 @@
-import { createContext, type ReactNode, use } from 'react';
+import { createContext, type ReactNode, use, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { samplePhotos } from '@/data/samplePhotos';
+import * as photoService from '@/services/photoService';
 import type { LibraryState } from '@/types/library';
+
+import { createLibrarySync } from './librarySync';
 
 export interface PhotoLibrary {
   state: LibraryState;
@@ -12,20 +15,39 @@ export interface PhotoLibrary {
   reload: () => Promise<void>;
 }
 
-const nothingToDo = async () => {};
-
-/** Sample data until Phase 4 connects the real library behind the same interface. */
-const sampleLibrary: PhotoLibrary = {
-  state: { status: 'ready', access: 'all', photos: samplePhotos },
-  requestAccess: nothingToDo,
-  changeSelection: nothingToDo,
-  reload: nothingToDo,
-};
-
 const PhotoLibraryContext = createContext<PhotoLibrary | null>(null);
 
 export function PhotoLibraryProvider({ children }: { children: ReactNode }) {
-  return <PhotoLibraryContext value={sampleLibrary}>{children}</PhotoLibraryContext>;
+  const [state, setState] = useState<LibraryState>({ status: 'loading' });
+  const [sync] = useState(() => createLibrarySync(setState));
+
+  useEffect(() => {
+    sync.start();
+    // Access can change in iPhone Settings while the app is in the background.
+    const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'active') sync.refresh();
+    });
+    return () => {
+      subscription.remove();
+      sync.stop();
+    };
+  }, [sync]);
+
+  const library = useMemo<PhotoLibrary>(() => {
+    // The refresh afterwards reads the real access, so a failed prompt needs no handling of its own.
+    const thenRefresh = (show: () => Promise<unknown>) => async () => {
+      await show().catch(() => {});
+      await sync.refresh();
+    };
+    return {
+      state,
+      reload: sync.refresh,
+      requestAccess: thenRefresh(photoService.requestAccess),
+      changeSelection: thenRefresh(photoService.openLimitedPicker),
+    };
+  }, [state, sync]);
+
+  return <PhotoLibraryContext value={library}>{children}</PhotoLibraryContext>;
 }
 
 export function usePhotoLibrary(): PhotoLibrary {

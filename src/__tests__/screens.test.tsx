@@ -2,9 +2,11 @@ import { act, fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
-import { samplePhotos } from '@/data/samplePhotos';
+import { samplePhotos } from '@/testing/samplePhotos';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
+jest.mock('@/state/PhotoLibraryProvider', () => jest.requireActual('@/testing/mockLibrary'));
+jest.mock('@/state/ReviewProvider', () => jest.requireActual('@/testing/mockReview'));
 jest.mock('expo-constants', () => {
   const actual = jest.requireActual('expo-constants');
   const Constants = Object.create(actual.default, { expoConfig: { value: { version: '1.0.0' } } });
@@ -121,11 +123,11 @@ test('Photos can be removed from the queue until it is empty', async () => {
   expect(screen.queryByRole('button', { name: 'Delete Selected Photos' })).toBeNull();
 });
 
-test('Summary shows results that add up', async () => {
+test('Summary claims nothing was deleted when nothing was', async () => {
   await open('/summary');
   expect(screen.getByText('Review Complete!')).toBeTruthy();
-  expect(screen.getByText('Your gallery is now cleaner.')).toBeTruthy();
-  for (const label of ['Reviewed: 12', 'Kept: 9', 'Deleted: 3']) {
+  expect(screen.queryByText('Your gallery is now cleaner.')).toBeNull();
+  for (const label of ['Reviewed: 0', 'Kept: 0', 'Deleted: 0']) {
     expect(screen.getByLabelText(label)).toBeTruthy();
   }
 });

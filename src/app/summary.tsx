@@ -7,9 +7,9 @@ import { StatTile } from '@/components/StatTile';
 import { spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-/** Sample results until real decisions exist. */
-const kept = 9;
-const deleted = 3;
+/** Nothing can be decided or deleted yet. Phases 5 and 6 supply the real results. */
+const kept: number = 0;
+const deleted: number = 0;
 
 export default function SummaryScreen() {
   const { colors } = useTheme();

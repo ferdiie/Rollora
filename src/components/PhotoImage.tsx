@@ -69,7 +69,7 @@ function PhotoLoader({ photo, contentFit, compact, onRetry }: PhotoLoaderProps) 
   return (
     <>
       <Image
-        source={photo.source}
+        source={{ uri: photo.id }}
         recyclingKey={photo.id}
         // The default would save copies of the user's photos to disk.
         cachePolicy="memory"
