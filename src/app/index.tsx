@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { EmptyState } from '@/components/EmptyState';
 import { HomeContent } from '@/components/HomeContent';
 import { IconButton } from '@/components/IconButton';
 import { spacing, typography } from '@/constants/theme';
@@ -12,12 +13,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { state, requestAccess, changeSelection, reload } = usePhotoLibrary();
-  const { marked, restart } = useReview();
-
-  const start = () => {
-    restart();
-    router.push('/review');
-  };
+  const { status, retry, reviewed, kept, marked } = useReview();
 
   return (
     <ScrollView
@@ -33,17 +29,25 @@ export default function HomeScreen() {
       <Text style={[typography.body, { color: colors.textSecondary }]}>
         Clean your camera roll, one swipe at a time.
       </Text>
-      <HomeContent
-        state={state}
-        // Phase 5 fills in reviewed and kept once decisions are recorded.
-        counts={{ reviewed: 0, kept: 0, marked: marked.length }}
-        onStart={start}
-        onRequestAccess={requestAccess}
-        onOpenSettings={() => Linking.openSettings()}
-        onChangeSelection={changeSelection}
-        onReload={reload}
-        onOpenQueue={() => router.push('/deletion-queue')}
-      />
+      {status === 'error' ? (
+        <EmptyState
+          symbol="exclamationmark.triangle"
+          title="Something went wrong"
+          description="Unable to load your saved progress. Please try again."
+          action={{ label: 'Try Again', onPress: retry }}
+        />
+      ) : (
+        <HomeContent
+          state={state}
+          counts={{ reviewed, kept, marked: marked.length }}
+          onStart={() => router.push('/review')}
+          onRequestAccess={requestAccess}
+          onOpenSettings={() => Linking.openSettings()}
+          onChangeSelection={changeSelection}
+          onReload={reload}
+          onOpenQueue={() => router.push('/deletion-queue')}
+        />
+      )}
       <Text style={[typography.secondary, styles.privacy, { color: colors.textSecondary }]}>
         SwipeClean never uploads your photos.
       </Text>

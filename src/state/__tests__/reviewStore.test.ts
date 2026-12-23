@@ -1,0 +1,117 @@
+import type * as reviewService from '@/services/reviewService';
+import { samplePhotos } from '@/testing/samplePhotos';
+import type { SavedDecision } from '@/types/review';
+
+import { createReviewStore } from '../reviewStore';
+
+const [a, b] = samplePhotos;
+const photos = [a, b];
+
+function fakeService() {
+  const decisions = new Map<string, SavedDecision>();
+  let round = 1;
+  return {
+    loadReview: jest.fn(() => ({ decisions: new Map(decisions), round })),
+    saveDecision: jest.fn((id: string, saved: SavedDecision) => void decisions.set(id, saved)),
+    removeDecision: jest.fn((id: string) => void decisions.delete(id)),
+    saveRound: jest.fn((next: number) => void (round = next)),
+    clearReview: jest.fn(() => {
+      decisions.clear();
+      round = 1;
+    }),
+  } satisfies typeof reviewService;
+}
+
+const full = () => {
+  throw new Error('disk full');
+};
+const onSaveError = jest.fn();
+beforeEach(() => onSaveError.mockClear());
+
+test('two decisions for one photo save once', () => {
+  const service = fakeService();
+  const store = createReviewStore(service, onSaveError);
+  expect(store.decide(photos, a.id, 'delete')).toBe(true);
+  expect(store.decide(photos, a.id, 'keep')).toBe(false);
+  expect(service.saveDecision.mock.calls).toEqual([[a.id, { decision: 'delete', round: 1 }]]);
+});
+
+test('only the current photo can be decided', () => {
+  const service = fakeService();
+  const store = createReviewStore(service, onSaveError);
+  expect(store.decide(photos, b.id, 'keep')).toBe(false);
+  expect(service.saveDecision).not.toHaveBeenCalled();
+});
+
+test('a failed save changes nothing and says so', () => {
+  const service = fakeService();
+  const store = createReviewStore(service, onSaveError);
+  store.decide(photos, a.id, 'delete');
+  const before = store.getSnapshot();
+  service.saveDecision.mockImplementation(full);
+  service.removeDecision.mockImplementation(full);
+  service.saveRound.mockImplementation(full);
+  service.clearReview.mockImplementation(full);
+
+  expect(store.decide(photos, b.id, 'keep')).toBe(false);
+  store.undo(photos);
+  store.unmark(a.id);
+  store.finishRound();
+  store.startOver();
+  expect(onSaveError).toHaveBeenCalledTimes(5);
+  expect(store.getSnapshot()).toBe(before);
+});
+
+test('unreadable decisions are an error, never an empty start', () => {
+  const service = fakeService();
+  service.loadReview.mockImplementationOnce(full);
+  const store = createReviewStore(service, onSaveError);
+  expect(store.getSnapshot()).toEqual({ status: 'error' });
+  expect(store.decide(photos, a.id, 'keep')).toBe(false);
+  store.startOver();
+  expect(service.saveDecision).not.toHaveBeenCalled();
+  expect(service.clearReview).not.toHaveBeenCalled();
+
+  const listener = jest.fn();
+  store.subscribe(listener);
+  store.retry();
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(store.getSnapshot().status).toBe('ready');
+});
+
+test('a relaunch keeps decisions but not Undo', () => {
+  const service = fakeService();
+  createReviewStore(service, onSaveError).decide(photos, a.id, 'delete');
+  const store = createReviewStore(service, onSaveError);
+  expect(store.getSnapshot()).toMatchObject({
+    status: 'ready',
+    review: { decisions: new Map([[a.id, { decision: 'delete', round: 1 }]]), history: [] },
+  });
+  store.undo(photos);
+  expect(service.removeDecision).not.toHaveBeenCalled();
+});
+
+test('undo, unmark, rounds and starting over are all saved', () => {
+  const service = fakeService();
+  const store = createReviewStore(service, onSaveError);
+  store.decide(photos, a.id, 'delete');
+  store.finishRound();
+  store.unmark(a.id);
+  expect(service.loadReview()).toEqual({
+    decisions: new Map([[a.id, { decision: 'keep', round: 2 }]]),
+    round: 2,
+  });
+  store.undo(photos);
+  expect(service.loadReview().decisions.size).toBe(0);
+  store.decide(photos, a.id, 'keep');
+  store.startOver();
+  expect(service.loadReview()).toEqual({ decisions: new Map(), round: 1 });
+});
+
+test('the photo on screen stays put when an older one appears', () => {
+  const store = createReviewStore(fakeService(), onSaveError);
+  store.hold(b.id);
+  expect(store.decide(photos, a.id, 'delete')).toBe(false);
+  expect(store.decide(photos, b.id, 'keep')).toBe(true);
+  expect(store.decide(photos, a.id, 'keep')).toBe(true);
+});

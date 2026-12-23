@@ -62,7 +62,7 @@ Cleaning a large iPhone photo library by selecting photos one at a time is slow.
 Every accessible photo is in one of three states: pending, keep, or delete. Only keep and delete are stored. A photo with no stored decision is pending.
 
 - **Review order:** pending photos, oldest first by creation time. Ties are broken by ID. **(call)**
-- **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored.
+- **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored. Once shown, a photo stays current until it is decided, even if an older one appears.
 - **Progress:** "X of Y photos reviewed". Y is all accessible photos, and X is those with a decision.
 - **Duplicate input:** a decision counts only if it is for the current photo, so fast swipes and button taps cannot decide twice.
 - **New photos** appear as pending the next time the library is read.
@@ -80,7 +80,7 @@ Stored locally:
 
 No images, filenames, locations, or other photo metadata are stored or logged.
 
-Use the key-value store in `expo-sqlite`, with one entry per decision. **(call)** Each swipe then writes one small record instead of rewriting a list of thousands. The app defines no database tables of its own. All access goes through `reviewService`, so storage can be replaced.
+Use one small `expo-sqlite` table, with one row per decision, plus a second for the current round. Each swipe then writes one small record, and opening the app reads all decisions in one query. The package's key-value store was the original choice, but it needs one query per decision to load them. The owner approved this change on 2026-12-23. All access goes through `reviewService`, so storage can be replaced.
 
 If a decision cannot be saved, the app tells the user. It does not carry on as if progress were safe.
 

@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppButton } from '@/components/AppButton';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
-import { PhotoCard } from '@/components/PhotoCard';
 import { ReturnHome } from '@/components/ReturnHome';
 import { ReviewControls } from '@/components/ReviewControls';
+import { SwipeCard, type SwipeCardHandle } from '@/components/SwipeCard';
 import { spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
@@ -17,13 +19,19 @@ import { formatNumber, formatPhotoCount } from '@/utils/format';
 export default function ReviewScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { index, advance, marked } = useReview();
   const { state } = usePhotoLibrary();
+  const { status, current, next, reviewed, marked, roundKept, canUndo, decide, undo } = useReview();
+  const card = useRef<SwipeCardHandle>(null);
 
-  if (state.status !== 'ready') return <ReturnHome />;
-  const { photos } = state;
-  const photo = photos.at(index);
-  const next = photos.at(index + 1);
+  if (state.status !== 'ready' || status === 'error') return <ReturnHome />;
+
+  const openQueue = () => router.push('/deletion-queue');
+  const whatNext =
+    marked.length > 0
+      ? { label: 'Review Before Deleting', onPress: openQueue }
+      : roundKept > 0
+        ? { label: 'See Summary', onPress: () => router.push('/summary') }
+        : { label: 'Back to Home', onPress: () => router.dismissTo('/') };
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -32,12 +40,12 @@ export default function ReviewScreen() {
         <Text
           maxFontSizeMultiplier={1.5}
           style={[typography.secondary, styles.progress, { color: colors.textSecondary }]}>
-          {`${formatNumber(index)} of ${formatPhotoCount(photos.length)} reviewed`}
+          {`${formatNumber(reviewed)} of ${formatPhotoCount(state.photos.length)} reviewed`}
         </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${formatPhotoCount(marked.length)} marked for deletion`}
-          onPress={() => router.push('/deletion-queue')}
+          onPress={openQueue}
           style={({ pressed }) => [
             styles.marked,
             { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
@@ -49,41 +57,41 @@ export default function ReviewScreen() {
         </Pressable>
       </View>
 
-      {photo ? (
+      {current ? (
         <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="View photo full screen"
-            onPress={() => router.push({ pathname: '/preview', params: { id: photo.id, from: 'review' } })}
-            style={styles.card}>
-            {/* The next photo loads unseen underneath, so it is ready when its turn comes. */}
-            {[next, photo].map(
-              (item) =>
-                item && (
-                  <View
-                    key={item.id}
-                    accessibilityElementsHidden={item !== photo}
-                    style={[StyleSheet.absoluteFill, item !== photo && styles.hidden]}>
-                    <PhotoCard photo={item} />
-                  </View>
+          <View style={styles.cards}>
+            {/* The next photo waits underneath, so it is already loaded when its turn comes. */}
+            {[next, current].map(
+              (photo) =>
+                photo && (
+                  <SwipeCard
+                    key={photo.id}
+                    ref={photo === current ? card : undefined}
+                    photo={photo}
+                    active={photo === current}
+                    onDecide={(decision) => decide(photo.id, decision)}
+                    onOpen={() =>
+                      router.push({ pathname: '/preview', params: { id: photo.id, from: 'review' } })
+                    }
+                  />
                 )
             )}
-          </Pressable>
-          <Text style={[typography.secondary, styles.note, { color: colors.textSecondary }]}>
-            {"Preview: choices aren't saved yet."}
-          </Text>
-          <ReviewControls onDelete={advance} onKeep={advance} />
+          </View>
+          <ReviewControls
+            onDelete={() => card.current?.swipe('delete')}
+            onUndo={canUndo ? undo : undefined}
+            onKeep={() => card.current?.swipe('keep')}
+          />
         </>
       ) : (
-        <EmptyState
-          symbol="checkmark.circle"
-          title="You've reviewed all available photos."
-          action={
-            marked.length > 0
-              ? { label: 'Review Before Deleting', onPress: () => router.push('/deletion-queue') }
-              : { label: 'See Summary', onPress: () => router.push('/summary') }
-          }
-        />
+        <>
+          <EmptyState
+            symbol="checkmark.circle"
+            title="You've reviewed all available photos."
+            action={whatNext}
+          />
+          {canUndo && <AppButton label="Undo" variant="secondary" onPress={undo} />}
+        </>
       )}
     </SafeAreaView>
   );
@@ -103,7 +111,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: 22,
   },
-  card: { flex: 1 },
-  hidden: { opacity: 0 },
-  note: { textAlign: 'center' },
+  cards: { flex: 1 },
 });

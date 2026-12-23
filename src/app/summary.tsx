@@ -6,14 +6,20 @@ import { AppButton } from '@/components/AppButton';
 import { StatTile } from '@/components/StatTile';
 import { spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useReview } from '@/state/ReviewProvider';
 
-/** Nothing can be decided or deleted yet. Phases 5 and 6 supply the real results. */
-const kept: number = 0;
+/** Nothing can be deleted until Phase 6 supplies the real result. */
 const deleted: number = 0;
 
 export default function SummaryScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+  const { roundKept, finishRound } = useReview();
+
+  const leave = () => {
+    finishRound();
+    router.dismissTo('/');
+  };
 
   return (
     <ScrollView
@@ -30,12 +36,12 @@ export default function SummaryScreen() {
         </Text>
       )}
       <View style={styles.stats}>
-        <StatTile label="Reviewed" value={kept + deleted} />
-        <StatTile label="Kept" value={kept} />
+        <StatTile label="Reviewed" value={roundKept + deleted} />
+        <StatTile label="Kept" value={roundKept} />
         <StatTile label="Deleted" value={deleted} />
       </View>
       <View style={styles.button}>
-        <AppButton label="Back to Home" onPress={() => router.dismissTo('/')} />
+        <AppButton label="Back to Home" onPress={leave} />
       </View>
     </ScrollView>
   );

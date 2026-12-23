@@ -1,0 +1,100 @@
+import type * as reviewService from '@/services/reviewService';
+import type { Photo } from '@/types/photo';
+import type { Decision } from '@/types/review';
+
+import {
+  currentPhoto,
+  decided,
+  restarted,
+  type ReviewState,
+  roundFinished,
+  undone,
+  undoTarget,
+  unmarked,
+} from './reviewReducer';
+
+export type ReviewSnapshot = { status: 'ready'; review: ReviewState } | { status: 'error' };
+
+/**
+ * Holds the review outside React, so a second tap always sees the result of the first.
+ * Every change is saved before it takes effect. If saving fails, nothing changes.
+ */
+export function createReviewStore(service: typeof reviewService, onSaveError: () => void) {
+  const listeners = new Set<() => void>();
+  let snapshot = load();
+
+  function load(): ReviewSnapshot {
+    try {
+      return { status: 'ready', review: { ...restarted(), ...service.loadReview() } };
+    } catch {
+      return { status: 'error' };
+    }
+  }
+
+  function set(next: ReviewSnapshot) {
+    snapshot = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  function commit(review: ReviewState, save: () => void): boolean {
+    try {
+      save();
+    } catch {
+      onSaveError();
+      return false;
+    }
+    set({ status: 'ready', review });
+    return true;
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+
+    retry: () => set(load()),
+
+    /** Keeps the photo on screen current, even if an older one appears in the library. */
+    hold(photoId: string) {
+      if (snapshot.status !== 'ready' || snapshot.review.heldId === photoId) return;
+      set({ status: 'ready', review: { ...snapshot.review, heldId: photoId } });
+    },
+
+    /** Returns false if nothing was recorded. */
+    decide(photos: Photo[], photoId: string, decision: Decision): boolean {
+      if (snapshot.status !== 'ready') return false;
+      const { review } = snapshot;
+      if (currentPhoto(review, photos)?.id !== photoId) return false;
+      return commit(decided(review, photoId, decision), () =>
+        service.saveDecision(photoId, { decision, round: review.round })
+      );
+    },
+
+    undo(photos: Photo[]) {
+      if (snapshot.status !== 'ready') return;
+      const photoId = undoTarget(snapshot.review, photos);
+      if (photoId) commit(undone(snapshot.review, photoId), () => service.removeDecision(photoId));
+    },
+
+    unmark(photoId: string): boolean {
+      if (snapshot.status !== 'ready') return false;
+      const { review } = snapshot;
+      const next = unmarked(review, photoId);
+      if (next === review) return false;
+      return commit(next, () => service.saveDecision(photoId, { decision: 'keep', round: review.round }));
+    },
+
+    finishRound() {
+      if (snapshot.status !== 'ready') return;
+      const next = roundFinished(snapshot.review);
+      commit(next, () => service.saveRound(next.round));
+    },
+
+    startOver() {
+      if (snapshot.status === 'ready') commit(restarted(), service.clearReview);
+    },
+  };
+}

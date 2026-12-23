@@ -17,20 +17,19 @@ import { useReview } from '@/state/ReviewProvider';
 export default function PreviewScreen() {
   const { id, from } = useLocalSearchParams<{ id?: string; from?: 'review' | 'queue' }>();
   const router = useRouter();
-  const { advance, unmark } = useReview();
+  const { status, decide, unmark } = useReview();
   const closing = useRef(false);
   const { state } = usePhotoLibrary();
 
-  if (state.status !== 'ready') return <ReturnHome />;
+  if (state.status !== 'ready' || status === 'error') return <ReturnHome />;
   const photo = state.photos.find((item) => item.id === id);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   /** A second tap while the screen is closing must not count again. */
-  const decide = (action: () => void) => () => {
-    if (closing.current) return;
+  const closeAfter = (save: () => boolean) => () => {
+    if (closing.current || !save()) return;
     closing.current = true;
-    action();
     close();
   };
 
@@ -53,9 +52,13 @@ export default function PreviewScreen() {
               <PhotoImage photo={photo} contentFit="contain" style={styles.fill} />
             </ScrollView>
             {from === 'queue' ? (
-              <ReviewControls showUndo={false} onKeep={decide(() => unmark(photo.id))} />
+              <ReviewControls showUndo={false} onKeep={closeAfter(() => unmark(photo.id))} />
             ) : (
-              <ReviewControls showUndo={false} onDelete={decide(advance)} onKeep={decide(advance)} />
+              <ReviewControls
+                showUndo={false}
+                onDelete={closeAfter(() => decide(photo.id, 'delete'))}
+                onKeep={closeAfter(() => decide(photo.id, 'keep'))}
+              />
             )}
           </>
         ) : (

@@ -5,6 +5,7 @@ import type { LibraryState } from '@/types/library';
 let mockState: LibraryState;
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
+jest.mock('@/services/reviewService', () => jest.requireActual('@/testing/mockReviewService'));
 jest.mock('@/state/PhotoLibraryProvider', () => ({
   PhotoLibraryProvider: ({ children }: { children: React.ReactNode }) => children,
   usePhotoLibrary: () => ({ state: mockState }),

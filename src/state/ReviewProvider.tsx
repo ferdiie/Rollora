@@ -1,55 +1,75 @@
-import { createContext, type ReactNode, use, useMemo, useState } from 'react';
+import { createContext, type ReactNode, use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Alert } from 'react-native';
 
+import * as reviewService from '@/services/reviewService';
 import type { Photo } from '@/types/photo';
-import { resolvePosition } from '@/utils/reviewPosition';
+import type { Decision } from '@/types/review';
 
 import { usePhotoLibrary } from './PhotoLibraryProvider';
+import { currentPhoto, nextPhoto, restarted, summarize, undoTarget } from './reviewReducer';
+import { createReviewStore } from './reviewStore';
 
 interface Review {
-  /** Position in the photo list. Equal to the list length when finished. */
-  index: number;
-  /** Move to the next photo. Phase 5 replaces this with recorded decisions. */
-  advance: () => void;
-  restart: () => void;
+  /** `error` means saved progress could not be read, so nothing may be decided. */
+  status: 'ready' | 'error';
+  retry: () => void;
+  current: Photo | null;
+  next: Photo | null;
+  /** Accessible photos with a decision. */
+  reviewed: number;
+  kept: number;
+  /** Accessible photos marked for deletion, oldest first. */
   marked: Photo[];
-  unmark: (id: string) => void;
-}
-
-interface ReviewProviderProps {
-  children: ReactNode;
-  /** Nothing can be marked until Phase 5, so only tests set this. */
-  initialMarked?: Photo[];
+  /** Kept in the current round, for the summary. */
+  roundKept: number;
+  canUndo: boolean;
+  /** Returns false if nothing was recorded. */
+  decide: (photoId: string, decision: Decision) => boolean;
+  undo: () => void;
+  /** Takes a photo out of the deletion queue by keeping it. Returns false if it was not saved. */
+  unmark: (photoId: string) => boolean;
+  finishRound: () => void;
+  startOver: () => void;
 }
 
 const ReviewContext = createContext<Review | null>(null);
 
-const START = { id: null, index: 0 };
 const NO_PHOTOS: Photo[] = [];
+const NO_REVIEW = restarted();
 
-export function ReviewProvider({ children, initialMarked = NO_PHOTOS }: ReviewProviderProps) {
+function reportSaveError() {
+  Alert.alert("Your choice wasn't saved", 'Your iPhone may be low on storage. Please try again.');
+}
+
+export function ReviewProvider({ children }: { children: ReactNode }) {
   const { state } = usePhotoLibrary();
-  const [position, setPosition] = useState<{ id: string | null; index: number }>(START);
-  const [marked, setMarked] = useState(initialMarked);
+  const photos = state.status === 'ready' ? state.photos : NO_PHOTOS;
+  const [store] = useState(() => createReviewStore(reviewService, reportSaveError));
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
 
-  // Follow the current photo when the library changes, so review never jumps.
-  if (state.status === 'ready') {
-    const index = resolvePosition(state.photos, position.id, position.index);
-    const id = state.photos.at(index)?.id ?? null;
-    if (index !== position.index || id !== position.id) setPosition({ id, index });
-  }
+  const review = useMemo<Review>(() => {
+    const saved = snapshot.status === 'ready' ? snapshot.review : NO_REVIEW;
+    return {
+      status: snapshot.status,
+      retry: store.retry,
+      current: currentPhoto(saved, photos),
+      next: nextPhoto(saved, photos),
+      ...summarize(saved, photos),
+      canUndo: undoTarget(saved, photos) !== null,
+      decide: (photoId, decision) => store.decide(photos, photoId, decision),
+      undo: () => store.undo(photos),
+      unmark: store.unmark,
+      finishRound: store.finishRound,
+      startOver: store.startOver,
+    };
+  }, [snapshot, photos, store]);
 
-  const value = useMemo<Review>(
-    () => ({
-      index: position.index,
-      advance: () => setPosition(({ index }) => ({ id: null, index: index + 1 })),
-      restart: () => setPosition(START),
-      marked,
-      unmark: (id) => setMarked((photos) => photos.filter((photo) => photo.id !== id)),
-    }),
-    [position, marked]
-  );
+  const currentId = review.current?.id;
+  useEffect(() => {
+    if (currentId) store.hold(currentId);
+  }, [store, currentId]);
 
-  return <ReviewContext value={value}>{children}</ReviewContext>;
+  return <ReviewContext value={review}>{children}</ReviewContext>;
 }
 
 export function useReview(): Review {

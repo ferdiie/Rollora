@@ -1,14 +1,26 @@
 import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { SettingsRow } from '@/components/SettingsRow';
 import { radius, spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useReview } from '@/state/ReviewProvider';
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
+  const { status, startOver } = useReview();
+
+  const confirmStartOver = () =>
+    Alert.alert(
+      'Start over?',
+      "This clears all your choices, including photos marked for deletion. Your photos won't be changed.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Start Over', style: 'destructive', onPress: startOver },
+      ]
+    );
   const note = [typography.secondary, { color: colors.textSecondary }];
 
   return (
@@ -26,8 +38,19 @@ export default function SettingsScreen() {
           <Switch accessibilityLabel="Haptic Feedback" value disabled />
         </SettingsRow>
       </Section>
-      <AppButton label="Start Over" variant="secondary" disabled onPress={() => {}} />
       <Text style={note}>These settings will work in a later version.</Text>
+
+      <Section title="Progress">
+        <Text style={[typography.body, styles.paragraph, { color: colors.text }]}>
+          Your choices are saved on this iPhone, so you can continue later.
+        </Text>
+      </Section>
+      <AppButton
+        label="Start Over"
+        variant="secondary"
+        disabled={status === 'error'}
+        onPress={confirmStartOver}
+      />
 
       <Section title="Privacy">
         <Text style={[typography.body, styles.paragraph, { color: colors.text }]}>

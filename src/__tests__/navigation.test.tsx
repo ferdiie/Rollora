@@ -1,10 +1,10 @@
-import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+
+import { press } from '@/testing/swipe';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 jest.mock('@/state/PhotoLibraryProvider', () => jest.requireActual('@/testing/mockLibrary'));
-jest.mock('@/state/ReviewProvider', () => jest.requireActual('@/testing/mockReview'));
+jest.mock('@/services/reviewService', () => jest.requireActual('@/testing/mockReviewService'));
 
 const APP_DIR = './src/app';
 
@@ -23,16 +23,12 @@ test.each([
 });
 
 test('the main flow goes from Home to the summary and back', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
   await renderRouter(APP_DIR, { initialUrl: '/' });
 
   await press('Start Reviewing');
   expect(screen).toHavePathname('/review');
-  await press(/3 photos marked/);
-  expect(screen).toHavePathname('/deletion-queue');
-  await press('Delete Selected Photos');
-  await act(async () => alert.mock.calls[0][2]?.[1].onPress?.());
+  for (let count = 0; count < 12; count++) await press('Keep');
+  await press('See Summary');
   expect(screen).toHavePathname('/summary');
   await press('Back to Home');
   expect(screen).toHavePathname('/');

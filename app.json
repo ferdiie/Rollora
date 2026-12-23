@@ -28,7 +28,8 @@
           "savePhotosPermission": false,
           "preventAutomaticLimitedAccessAlert": true
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
