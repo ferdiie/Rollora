@@ -1,65 +1,66 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
+import type { ColorSchemeName, TextStyle } from 'react-native';
 
-import '@/global.css';
+import { palette } from './colors';
 
-import { Platform } from 'react-native';
+export interface Theme {
+  dark: boolean;
+  colors: {
+    primary: string;
+    onPrimary: string;
+    keep: string;
+    delete: string;
+    /** Borders and icons only: too faint for text on light backgrounds. */
+    neutral: string;
+    background: string;
+    surface: string;
+    text: string;
+    textSecondary: string;
+  };
+}
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+const sharedColors = {
+  primary: palette.blue,
+  onPrimary: palette.white,
+  keep: palette.green,
+  delete: palette.red,
+  neutral: palette.gray,
+};
+
+export const lightTheme: Theme = {
+  dark: false,
+  colors: {
+    ...sharedColors,
+    background: palette.white,
+    surface: palette.lightGray,
+    text: palette.nearBlack,
+    textSecondary: '#4B5563',
   },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+};
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+export const darkTheme: Theme = {
+  dark: true,
+  colors: {
+    ...sharedColors,
+    background: palette.nearBlack,
+    surface: palette.darkGray,
+    text: palette.white,
+    textSecondary: palette.gray,
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+};
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
+export function getTheme(scheme: ColorSchemeName | null | undefined): Theme {
+  return scheme === 'dark' ? darkTheme : lightTheme;
+}
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
+
+export const radius = { sm: 8, md: 12, lg: 20 } as const;
+
+/** Uses the system font (SF Pro) because no font family is set. */
+export const typography = {
+  title: { fontSize: 28, fontWeight: '700' },
+  section: { fontSize: 20, fontWeight: '600' },
+  body: { fontSize: 17, fontWeight: '400' },
+  secondary: { fontSize: 14, fontWeight: '400' },
+  button: { fontSize: 17, fontWeight: '600' },
+} as const satisfies Record<string, TextStyle>;
