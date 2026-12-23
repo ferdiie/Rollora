@@ -1,34 +1,39 @@
-import { fireEvent } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
+
+jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 
 const APP_DIR = './src/app';
 
 test.each([
   ['/', 'SwipeClean'],
-  ['/review', 'Photo Review'],
-  ['/preview', 'Photo Preview'],
+  ['/review', '0 of 12 photos reviewed'],
+  ['/preview', 'This photo is no longer available.'],
   ['/deletion-queue', 'Review Before Deleting'],
   ['/summary', 'Review Complete!'],
   ['/settings', 'Settings'],
-])('%s opens the %s screen', async (initialUrl, title) => {
+])('%s opens its screen', async (initialUrl, text) => {
   await renderRouter(APP_DIR, { initialUrl });
 
   expect(screen).toHavePathname(initialUrl);
-  expect(screen.getByRole('header', { name: title })).toBeTruthy();
+  expect(screen.getAllByText(text).length).toBeGreaterThan(0);
 });
 
 test('the main flow goes from Home to the summary and back', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
   await renderRouter(APP_DIR, { initialUrl: '/' });
 
-  for (const [label, pathname] of [
-    ['Start Reviewing', '/review'],
-    ['Deletion Queue', '/deletion-queue'],
-    ['Finish', '/summary'],
-    ['Back to Home', '/'],
-  ]) {
-    await fireEvent.press(screen.getByRole('button', { name: label }));
-    expect(screen).toHavePathname(pathname);
-  }
+  await press('Start Reviewing');
+  expect(screen).toHavePathname('/review');
+  await press(/3 photos marked/);
+  expect(screen).toHavePathname('/deletion-queue');
+  await press('Delete Selected Photos');
+  await act(async () => alert.mock.calls[0][2]?.[1].onPress?.());
+  expect(screen).toHavePathname('/summary');
+  await press('Back to Home');
+  expect(screen).toHavePathname('/');
 });
 
 test('an unknown link shows the not-found screen', async () => {

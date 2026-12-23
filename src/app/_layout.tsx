@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { useTheme } from '@/hooks/useTheme';
+import { ReviewProvider } from '@/state/ReviewProvider';
 
 export default function RootLayout() {
   const { dark, colors } = useTheme();
@@ -19,10 +20,16 @@ export default function RootLayout() {
           text: colors.text,
         },
       }}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ title: '', headerShadowVisible: false }}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-      </Stack>
+      <ReviewProvider>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ title: '', headerShadowVisible: false }}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          {/* Swiping right means "keep" here, so it must not also mean "go back". */}
+          <Stack.Screen name="review" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="preview" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="summary" options={{ headerShown: false, gestureEnabled: false }} />
+        </Stack>
+      </ReviewProvider>
     </ThemeProvider>
   );
 }
