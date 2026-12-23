@@ -46,7 +46,7 @@ export function HomeContent({
         <EmptyState
           symbol="photo.on.rectangle"
           title="See your photos here"
-          description="SwipeClean needs access to your photos so you can review them. Your photos are never uploaded."
+          description="Rollora needs access to your photos so you can review them. Your photos are never uploaded."
           action={{ label: 'Continue', onPress: onRequestAccess }}
         />
       );

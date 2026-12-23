@@ -13,7 +13,7 @@ let database: SQLiteDatabase | null = null;
 
 function open(): SQLiteDatabase {
   if (!database) {
-    const opened = openDatabaseSync('swipeclean.db');
+    const opened = openDatabaseSync('rollora.db');
     opened.execSync(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS decisions (

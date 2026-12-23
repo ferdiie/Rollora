@@ -19,7 +19,7 @@ const APPEARANCES: { value: AppearanceSetting; label: string }[] = [
 ];
 
 const PRIVACY = [
-  'SwipeClean never uploads your photos. There is no account, and the app has no server.',
+  'Rollora never uploads your photos. There is no account, and the app has no server.',
   'It saves only your choices, your settings, and the photo IDs it needs to remember them. Start Over clears your choices.',
   'Photos stored in iCloud are downloaded by iOS when you view them.',
 ];

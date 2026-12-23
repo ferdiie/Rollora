@@ -22,7 +22,7 @@ export default function HomeScreen() {
       contentInsetAdjustmentBehavior="automatic">
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[typography.title, styles.fill, { color: colors.text }]}>
-          SwipeClean
+          Rollora
         </Text>
         <IconButton symbol="gearshape" label="Settings" onPress={() => router.push('/settings')} />
       </View>
@@ -49,7 +49,7 @@ export default function HomeScreen() {
         />
       )}
       <Text style={[typography.secondary, styles.privacy, { color: colors.textSecondary }]}>
-        SwipeClean never uploads your photos.
+        Rollora never uploads your photos.
       </Text>
     </ScrollView>
   );

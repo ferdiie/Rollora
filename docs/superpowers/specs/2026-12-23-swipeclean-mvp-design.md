@@ -1,15 +1,17 @@
-# SwipeClean MVP Design
+# Rollora MVP Design
 
 Date: 2026-12-23
 Status: approved
 
-This document amends the SwipeClean PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
+The app was called SwipeClean until 2026-12-23. The PRD, the phase plans and the project folder still use that name.
+
+This document amends the Rollora PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
 
 Items marked **(call)** were chosen by the author of this document, not requested in the PRD.
 
 ## Intent
 
-Cleaning a large iPhone photo library by selecting photos one at a time is slow. SwipeClean shows one photo at a time: swipe right to keep it, swipe left to mark it for deletion. Nothing is deleted until the user reviews the marked photos and confirms.
+Cleaning a large iPhone photo library by selecting photos one at a time is slow. Rollora shows one photo at a time: swipe right to keep it, swipe left to mark it for deletion. Nothing is deleted until the user reviews the marked photos and confirms.
 
 ## Goals
 
@@ -149,7 +151,7 @@ Changes from the PRD:
 
 If a review ends with nothing marked, skip the queue and go to the summary.
 
-Privacy text: "SwipeClean never uploads your photos." This replaces "Your photos stay on your iPhone", because iCloud may hold copies.
+Privacy text: "Rollora never uploads your photos." This replaces "Your photos stay on your iPhone", because iCloud may hold copies.
 
 Every swipe action also has a labelled button, so the app works with VoiceOver. Reduced Motion is respected. `#9CA3AF` is used for borders and icons but not for text on light backgrounds. Text uses a darker gray token. **(call)**
 

@@ -23,7 +23,7 @@ afterEach(() => raw.close());
 
 test('starts empty in round 1', () => {
   expect(launch().loadReview()).toEqual({ decisions: new Map(), round: 1, roundDeleted: 0 });
-  expect(mockOpen).toHaveBeenCalledWith('swipeclean.db');
+  expect(mockOpen).toHaveBeenCalledWith('rollora.db');
 });
 
 test('decisions and the round survive a relaunch', () => {

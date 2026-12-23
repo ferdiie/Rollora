@@ -35,12 +35,12 @@ beforeEach(() => {
 describe('Home', () => {
   test('starts at zero and offers to start', async () => {
     await open('/');
-    expect(screen.getByRole('header', { name: 'SwipeClean' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Rollora' })).toBeTruthy();
     for (const label of ['Reviewed: 0', 'To Keep: 0', 'To Delete: 0']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(button('Start Reviewing')).toBeTruthy();
-    expect(screen.getByText('SwipeClean never uploads your photos.')).toBeTruthy();
+    expect(screen.getByText('Rollora never uploads your photos.')).toBeTruthy();
   });
 
   test('shows saved progress and continues from it', async () => {
@@ -275,7 +275,7 @@ describe('Settings', () => {
   test('explains privacy and shows the version', async () => {
     await open('/settings');
     for (const text of [
-      'SwipeClean never uploads your photos. There is no account, and the app has no server.',
+      'Rollora never uploads your photos. There is no account, and the app has no server.',
       'It saves only your choices, your settings, and the photo IDs it needs to remember them. Start Over clears your choices.',
       'Photos stored in iCloud are downloaded by iOS when you view them.',
     ]) {

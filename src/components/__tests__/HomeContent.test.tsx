@@ -37,7 +37,7 @@ test('loading', async () => {
 test.each([
   [
     'needs-permission',
-    'SwipeClean needs access to your photos so you can review them. Your photos are never uploaded.',
+    'Rollora needs access to your photos so you can review them. Your photos are never uploaded.',
     'Continue',
     'onRequestAccess',
   ],

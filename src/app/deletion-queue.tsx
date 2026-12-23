@@ -54,7 +54,7 @@ export default function DeletionQueueScreen() {
         break;
       case 'unverified':
         Alert.alert(
-          "SwipeClean couldn't check the result",
+          "Rollora couldn't check the result",
           'Open the Photos app to see what was deleted.'
         );
         break;

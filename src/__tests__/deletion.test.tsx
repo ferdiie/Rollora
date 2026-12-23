@@ -183,7 +183,7 @@ test('an unchecked result claims nothing', async () => {
   await confirm();
   expect(screen).toHavePathname('/deletion-queue');
   expect(lastAlert()).toEqual([
-    "SwipeClean couldn't check the result",
+    "Rollora couldn't check the result",
     'Open the Photos app to see what was deleted.',
   ]);
   expect(loadReview().roundDeleted).toBe(0);

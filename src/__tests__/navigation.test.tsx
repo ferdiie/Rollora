@@ -9,7 +9,7 @@ jest.mock('@/services/reviewService', () => jest.requireActual('@/testing/mockRe
 const APP_DIR = './src/app';
 
 test.each([
-  ['/', 'SwipeClean'],
+  ['/', 'Rollora'],
   ['/review', '0 of 12 photos reviewed'],
   ['/preview', 'This photo is no longer available.'],
   ['/deletion-queue', 'Review Before Deleting'],
