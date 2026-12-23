@@ -18,7 +18,7 @@ const ALLOWED_DELETES: Record<string, string[]> = {
 const RESTRICTED: Record<string, string[]> = {
   'expo-media-library': ['services/photoService.ts'],
   deletePhotos: ['services/photoService.ts', 'services/deletionService.ts'],
-  deleteMarkedPhotos: ['services/deletionService.ts', 'app/deletion-queue.tsx'],
+  deleteMarkedPhotos: ['services/deletionService.ts', 'app/(tabs)/trash.tsx'],
   deleteAssets: [],
 };
 

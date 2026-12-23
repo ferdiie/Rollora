@@ -15,3 +15,5 @@ jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(async () => {}),
   notificationAsync: jest.fn(async () => {}),
 }));
+// Loading a font takes a moment, and tests don't look at one.
+jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn(() => [true, null]) }));

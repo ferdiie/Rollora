@@ -1,12 +1,11 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { notificationAsync } from 'expo-haptics';
-import { Alert } from 'react-native';
 
 import * as photoService from '@/services/photoService';
 import { loadReview, resetStorage } from '@/testing/mockReviewService';
 import { samplePhotos } from '@/testing/samplePhotos';
-import { press, settle } from '@/testing/swipe';
+import { openTab, press, settle } from '@/testing/swipe';
 import type { Photo } from '@/types/photo';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
@@ -14,7 +13,6 @@ jest.mock('@/services/photoService');
 jest.mock('@/services/reviewService', () => jest.requireActual('@/testing/mockReviewService'));
 
 const mocked = jest.mocked(photoService);
-const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const ids = samplePhotos.map(({ id }) => id);
 
 let library: Photo[];
@@ -28,7 +26,6 @@ async function deleteFromLibrary(requested: string[]): Promise<'done'> {
 }
 
 beforeEach(() => {
-  alert.mockClear();
   jest.mocked(notificationAsync).mockClear();
   mocked.deletePhotos.mockReset().mockImplementation(deleteFromLibrary);
   library = samplePhotos;
@@ -40,138 +37,161 @@ beforeEach(() => {
   });
 });
 
-async function openQueue(...decisions: Parameters<typeof resetStorage>) {
+/** Opens the trash with these choices made, and asks to empty it. */
+async function emptyTrash(...decisions: Parameters<typeof resetStorage>) {
   resetStorage(...decisions);
   await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByRole('button', { name: /Reviewing$/ });
-  await press(/marked for deletion/);
-  await press('Delete Selected Photos');
+  await screen.findByRole('tab', { name: /^Trash, / });
+  await openTab(/^Trash, /);
+  await press('Empty trash');
 }
-const confirmation = () => alert.mock.calls[0][2]?.[1].onPress;
-async function confirm() {
-  await act(async () => confirmation()?.());
-  await settle();
-}
-const lastAlert = () => alert.mock.calls[alert.mock.calls.length - 1].slice(0, 2);
+const confirm = () => press(/^Delete \d+ photo/);
 
-test('asks first with the agreed words, and Cancel requests nothing', async () => {
-  await openQueue('delete', 'keep', 'delete');
-  const [title, message, buttons] = alert.mock.calls[0];
-  expect(title).toBe('Delete 2 photos?');
-  expect(message).toBe(
-    "If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.\n\nYou can usually recover them for 30 days from Recently Deleted in the Photos app.\n\nIf a photo is part of a burst, the whole burst is deleted."
-  );
-  expect(buttons?.map(({ text, style }) => [text, style])).toEqual([
-    ['Cancel', 'cancel'],
-    ['Delete Photos', 'destructive'],
-  ]);
-  expect(buttons?.[0].onPress).toBeUndefined();
+test('asks first with the agreed words', async () => {
+  await emptyTrash('delete', 'keep', 'delete');
+  for (const text of [
+    'Delete 2 photos?',
+    "They'll be removed from your photo library.",
+    "Using iCloud Photos? They're also deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.",
+    'You can usually recover them for 30 days from Recently Deleted in the Photos app.',
+    'If a photo is part of a burst, the whole burst is deleted.',
+  ]) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
   expect(mocked.deletePhotos).not.toHaveBeenCalled();
 });
 
+test.each([
+  ['Not yet', () => press('Not yet')],
+  ['tapping outside', () => fireEvent.press(screen.getByTestId('sheet-backdrop'))],
+])('%s requests nothing and keeps the trash', async (_name, leave) => {
+  await emptyTrash('delete');
+  await leave();
+  await settle();
+  expect(screen.queryByText('Delete 1 photo?')).toBeNull();
+  expect(mocked.deletePhotos).not.toHaveBeenCalled();
+  expect(screen.getByText('1 photo in trash')).toBeTruthy();
+});
+
 test('deleting partway through reports it and continues the review', async () => {
-  await openQueue('delete', 'delete', 'keep');
+  await emptyTrash('delete', 'delete', 'keep');
   await confirm();
   expect(mocked.deletePhotos.mock.calls).toEqual([[[ids[0], ids[1]]]]);
-  expect(screen).toHavePathname('/summary');
+  expect(screen).toHavePathname('/deleted');
   expect(notificationAsync).toHaveBeenCalledTimes(1);
-  expect(
-    screen.getByText(
-      'Changed your mind? You can usually recover deleted photos for 30 days from Recently Deleted in the Photos app.'
-    )
-  ).toBeTruthy();
-  expect(screen.getByText('Photos Deleted')).toBeTruthy();
-  expect(screen.queryByText('Review Complete!')).toBeNull();
-  for (const label of ['Reviewed: 3', 'Kept: 1', 'Deleted: 2']) {
-    expect(screen.getByLabelText(label)).toBeTruthy();
-  }
-  await press('Continue Reviewing');
-  expect(screen).toHavePathname('/review');
-  expect(screen.getByText('1 of 10 photos reviewed')).toBeTruthy();
-  expect(screen.getByTestId('image').props.source.uri).toBe(ids[3]);
+  expect(screen.getByText('2 photos\ndeleted')).toBeTruthy();
+  expect(screen.getByText('You kept 1 photo this time.')).toBeTruthy();
+  expect(screen.getByText(/^Want one back\? Look in Recently Deleted/)).toBeTruthy();
+  await press('Keep swiping');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('9 left')).toBeTruthy();
   expect(loadReview()).toMatchObject({ round: 2, roundDeleted: 0 });
 });
 
-test('deleting at the end completes the review', async () => {
-  await openQueue(...samplePhotos.map((_, index) => (index < 3 ? 'delete' : 'keep')));
+test('the next deletion starts counting from zero', async () => {
+  await emptyTrash('delete', 'keep');
   await confirm();
-  expect(screen.getByText('Review Complete!')).toBeTruthy();
-  expect(screen.getByText('Your gallery is now cleaner.')).toBeTruthy();
-  expect(screen.getByLabelText('Deleted: 3')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Continue Reviewing' })).toBeNull();
-  await press('Back to Home');
-  expect(screen.getByText('9 photos')).toBeTruthy();
+  await press('Keep swiping');
+  await press('Trash');
+  await openTab(/^Trash, /);
+  await press('Empty trash');
+  await confirm();
+  expect(screen.getByText('1 photo\ndeleted')).toBeTruthy();
+  expect(screen.queryByText(/^You kept/)).toBeNull();
 });
 
-test('confirming twice makes one request, and the queue is locked meanwhile', async () => {
+test('deleting everything leaves an empty library, not an error', async () => {
+  await emptyTrash(...samplePhotos.map(() => 'delete' as const));
+  await confirm();
+  expect(screen.getByText('12 photos\ndeleted')).toBeTruthy();
+  await press('Keep swiping');
+  expect(screen.getByText('No photos to swipe')).toBeTruthy();
+});
+
+test('confirming twice makes one request, and the app is locked meanwhile', async () => {
   let finish!: () => void;
   mocked.deletePhotos.mockImplementation(async (requested) => {
     await new Promise<void>((resolve) => (finish = resolve));
     return deleteFromLibrary(requested);
   });
-  await openQueue('delete');
-  const press1 = confirmation();
+  await emptyTrash('delete');
+  const { onClick } = screen.getByRole('button', { name: 'Delete 1 photo' }).props;
   await act(async () => {
-    press1?.();
-    press1?.();
+    onClick({ stopPropagation() {} });
+    onClick({ stopPropagation() {} });
   });
+  await settle();
   expect(mocked.deletePhotos).toHaveBeenCalledTimes(1);
-  expect(screen.getByText('Deleting…')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Remove photo/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Delete Selected Photos' })).toBeNull();
+  expect(screen.getByText('Deleting 1 photo')).toBeTruthy();
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+  expect(screen.queryAllByRole('tab')).toHaveLength(0);
   await act(async () => finish());
   await settle();
-  expect(screen.getByLabelText('Deleted: 1')).toBeTruthy();
+  expect(screen.getByText('1 photo\ndeleted')).toBeTruthy();
+  expect(screen.queryByText('Deleting 1 photo')).toBeNull();
   expect(mocked.deletePhotos).toHaveBeenCalledTimes(1);
 });
 
-test('a photo removed from the queue after asking is not requested', async () => {
-  await openQueue('delete', 'delete');
-  await fireEvent.press(screen.getAllByRole('button', { name: /^Remove photo/ })[0]);
-  await confirm();
-  expect(mocked.deletePhotos.mock.calls).toEqual([[[ids[1]]]]);
-});
-
-test('some photos left behind stay in the queue', async () => {
+test('some photos left behind stay in the trash', async () => {
   mocked.deletePhotos.mockImplementation(async (requested) => deleteFromLibrary(requested.slice(1)));
-  await openQueue('delete', 'delete');
+  await emptyTrash('delete', 'delete', 'delete');
   await confirm();
-  expect(screen).toHavePathname('/deletion-queue');
-  expect(lastAlert()).toEqual(["Some photos couldn't be deleted", 'Please try again.']);
-  expect(screen.getByText('1 photo marked for deletion')).toBeTruthy();
-  expect(loadReview().roundDeleted).toBe(1);
+  expect(screen).toHavePathname('/trash');
+  expect(screen.getByText('2 of 3 photos were deleted')).toBeTruthy();
+  expect(screen.getByText('1 photo in trash')).toBeTruthy();
+  expect(loadReview().roundDeleted).toBe(2);
+  await press('Got it');
+  expect(screen.queryByText('2 of 3 photos were deleted')).toBeNull();
 });
 
 test.each([
-  ['cancelled', async () => 'cancelled' as const, ['No photos were deleted.', undefined]],
+  ['declined', async () => 'cancelled' as const, /^You tapped Don't Allow/],
   [
     'failed',
     async () => {
       throw new Error('no');
     },
-    [
-      'No photos were deleted',
-      'Your selection is saved. If this keeps happening, try deleting fewer photos at a time.',
-    ],
+    /^Your iPhone couldn't finish/,
   ],
-])('%s leaves the queue unchanged', async (_name, response, expected) => {
+])('%s leaves the trash unchanged', async (_name, response, reason) => {
   mocked.deletePhotos.mockImplementation(response);
-  await openQueue('delete', 'delete');
+  await emptyTrash('delete', 'delete');
   await confirm();
-  expect(screen).toHavePathname('/deletion-queue');
-  expect([lastAlert()[0], lastAlert()[1]]).toEqual(expected);
+  expect(screen).toHavePathname('/trash');
+  expect(screen.getByText('Nothing was deleted')).toBeTruthy();
+  expect(screen.getByText(reason)).toBeTruthy();
   expect(notificationAsync).not.toHaveBeenCalled();
-  expect(screen.getByText('2 photos marked for deletion')).toBeTruthy();
+  expect(screen.getByText('2 photos in trash')).toBeTruthy();
   expect(loadReview().decisions.size).toBe(2);
 });
 
 test('photos that disappeared before confirming are reported, not counted', async () => {
-  await openQueue('delete');
+  await emptyTrash('delete');
   library = samplePhotos.slice(1);
   await confirm();
-  expect(lastAlert()).toEqual(['These photos are no longer available.']);
+  expect(screen.getByText("These photos aren't here anymore")).toBeTruthy();
   expect(mocked.deletePhotos).not.toHaveBeenCalled();
   expect(loadReview().roundDeleted).toBe(0);
+  await press('Back to swiping');
+  expect(screen).toHavePathname('/');
+  await openTab('Trash');
+  expect(screen.getByText('Your trash is empty')).toBeTruthy();
+});
+
+test.each([
+  ['a notice', async () => 'cancelled' as const, 'Nothing was deleted'],
+  ['the missing photos message', null, "These photos aren't here anymore"],
+])('%s is gone after leaving the trash', async (_name, response, message) => {
+  if (response) mocked.deletePhotos.mockImplementation(response);
+  await emptyTrash('delete');
+  if (!response) library = samplePhotos.slice(1);
+  await confirm();
+  expect(screen.getByText(message)).toBeTruthy();
+  await openTab('Swipe');
+  await press('Trash');
+  await openTab(/^Trash, /);
+  expect(screen.queryByText(message)).toBeNull();
+  expect(screen.getByText(response ? '2 photos in trash' : '1 photo in trash')).toBeTruthy();
 });
 
 test('an unchecked result claims nothing', async () => {
@@ -179,12 +199,9 @@ test('an unchecked result claims nothing', async () => {
     mocked.getAccess.mockResolvedValue('limited');
     return deleteFromLibrary(requested);
   });
-  await openQueue('delete');
+  await emptyTrash('delete');
   await confirm();
-  expect(screen).toHavePathname('/deletion-queue');
-  expect(lastAlert()).toEqual([
-    "Rollora couldn't check the result",
-    'Open the Photos app to see what was deleted.',
-  ]);
+  expect(screen).toHavePathname('/trash');
+  expect(screen.getByText('Check what was deleted')).toBeTruthy();
   expect(loadReview().roundDeleted).toBe(0);
 });

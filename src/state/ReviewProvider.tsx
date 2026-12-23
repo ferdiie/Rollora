@@ -1,5 +1,4 @@
 import { createContext, type ReactNode, use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Alert } from 'react-native';
 
 import * as reviewService from '@/services/reviewService';
 import type { Photo } from '@/types/photo';
@@ -8,6 +7,7 @@ import type { Decision } from '@/types/review';
 import { usePhotoLibrary } from './PhotoLibraryProvider';
 import { restarted } from './reviewReducer';
 import { createReviewStore } from './reviewStore';
+import { reportSaveError } from './saveErrors';
 
 interface Review {
   /** `error` means saved progress could not be read, so nothing may be decided. */
@@ -45,10 +45,6 @@ const ReviewContext = createContext<Review | null>(null);
 
 const NO_PHOTOS: Photo[] = [];
 const NO_REVIEW = restarted();
-
-function reportSaveError() {
-  Alert.alert("Your choice wasn't saved", 'Your iPhone may be low on storage. Please try again.');
-}
 
 export function ReviewProvider({ children }: { children: ReactNode }) {
   const { state } = usePhotoLibrary();

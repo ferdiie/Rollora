@@ -1,13 +1,9 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { ActivityIndicator, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { spacing, typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { Photo } from '@/types/photo';
-
-import { AppButton } from './AppButton';
-import { IconButton } from './IconButton';
 
 /** An iCloud photo that can't download may never report an error, so stop waiting after this long. */
 const STALLED_AFTER_MS = 15_000;
@@ -15,32 +11,28 @@ const STALLED_AFTER_MS = 15_000;
 interface PhotoImageProps {
   photo: Photo;
   contentFit: 'contain' | 'cover';
-  /** Show only a retry icon on failure, for small grid tiles. */
-  compact?: boolean;
+  /** Shown instead of the photo when it can't load. */
+  renderFailure: (retry: () => void) => ReactNode;
+  /** Drawn over the photo, unless it failed. */
+  children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function PhotoImage({ photo, contentFit, compact = false, style }: PhotoImageProps) {
+export function PhotoImage({ photo, style, ...props }: PhotoImageProps) {
   const [attempt, setAttempt] = useState(0);
 
   return (
     <View style={[styles.container, style]}>
-      <PhotoLoader
-        key={`${photo.id}:${attempt}`}
-        photo={photo}
-        contentFit={contentFit}
-        compact={compact}
-        onRetry={() => setAttempt(attempt + 1)}
-      />
+      <PhotoLoader key={`${photo.id}:${attempt}`} photo={photo} onRetry={() => setAttempt(attempt + 1)} {...props} />
     </View>
   );
 }
 
-interface PhotoLoaderProps extends Pick<PhotoImageProps, 'photo' | 'contentFit' | 'compact'> {
+interface PhotoLoaderProps extends Omit<PhotoImageProps, 'style'> {
   onRetry: () => void;
 }
 
-function PhotoLoader({ photo, contentFit, compact, onRetry }: PhotoLoaderProps) {
+function PhotoLoader({ photo, contentFit, renderFailure, children, onRetry }: PhotoLoaderProps) {
   const { colors } = useTheme();
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [progressCount, setProgressCount] = useState(0);
@@ -51,20 +43,7 @@ function PhotoLoader({ photo, contentFit, compact, onRetry }: PhotoLoaderProps) 
     return () => clearTimeout(timer);
   }, [status, progressCount]);
 
-  if (status === 'failed') {
-    return compact ? (
-      <View style={styles.message}>
-        <IconButton symbol="arrow.clockwise" label="Try Again" onPress={onRetry} />
-      </View>
-    ) : (
-      <View style={styles.message}>
-        <Text style={[typography.body, styles.text, { color: colors.text }]}>
-          Unable to load this photo.
-        </Text>
-        <AppButton label="Try Again" variant="secondary" onPress={onRetry} />
-      </View>
-    );
-  }
+  if (status === 'failed') return renderFailure(onRetry);
 
   return (
     <>
@@ -80,16 +59,16 @@ function PhotoLoader({ photo, contentFit, compact, onRetry }: PhotoLoaderProps) 
         onProgress={() => setProgressCount((count) => count + 1)}
       />
       {status === 'loading' && (
-        <View style={styles.message} pointerEvents="none">
+        <View style={styles.spinner} pointerEvents="none">
           <ActivityIndicator accessibilityLabel="Loading photo" color={colors.textSecondary} />
         </View>
       )}
+      {children}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   container: { overflow: 'hidden' },
-  message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  text: { textAlign: 'center' },
+  spinner: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

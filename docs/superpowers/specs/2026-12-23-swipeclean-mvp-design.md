@@ -7,6 +7,8 @@ The app was called SwipeClean until 2026-12-23. The PRD, the phase plans and the
 
 This document amends the Rollora PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
 
+The owner replaced the look and the screens on 2026-12-23 with the Sage design, a PDF named "Rollora screens - Sage". The Screens section describes the result, and the [Sage UI plan](../plans/2026-12-23-sage-ui.md) lists the colors, sizes and differences from the PDF. In the app, the deletion queue is called the trash.
+
 Items marked **(call)** were chosen by the author of this document, not requested in the PRD.
 
 ## Intent
@@ -65,7 +67,7 @@ Every accessible photo is in one of three states: pending, keep, or delete. Only
 
 - **Review order:** pending photos, oldest first by creation time. Ties are broken by ID. **(call)**
 - **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored. Once shown, a photo stays current until it is decided, even if an older one appears.
-- **Progress:** "X of Y photos reviewed". Y is all accessible photos, and X is those with a decision.
+- **Progress:** the Swipe screen shows how many photos are left, and Settings shows "X of Y photos sorted". Y is all accessible photos, and X is those with a decision.
 - **Duplicate input:** a decision counts only if it is for the current photo, so fast swipes and button taps cannot decide twice.
 - **New photos** appear as pending the next time the library is read.
 - **Undo** steps back through decisions made since the app opened. Each step restores the photo and its previous state. History clears after a successful deletion and when the app restarts. **(call)**
@@ -108,9 +110,9 @@ A photo that becomes inaccessible is hidden, but its decision is kept in case ac
 
 ## Deletion
 
-1. The user opens the queue, either from the review screen at any time or after the last photo.
+1. The user opens the trash, either from the tab bar at any time or after the last photo.
 2. The user inspects the photos and can remove any of them.
-3. The user taps Delete and sees the app's confirmation.
+3. The user taps Empty trash and sees the app's confirmation.
 4. The app re-reads the library and drops marked photos that are no longer available.
 5. The app makes one `Asset.delete([...])` call for the rest. iOS shows its own confirmation.
 6. The app re-reads the library again.
@@ -118,21 +120,23 @@ A photo that becomes inaccessible is hidden, but its decision is kept in case ac
 Confirmation text:
 
 > **Delete [number] photos?**
-> If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.
+> They'll be removed from your photo library.
+>
+> Using iCloud Photos? They're also deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.
 >
 > You can usually recover them for 30 days from Recently Deleted in the Photos app.
 >
 > If a photo is part of a burst, the whole burst is deleted.
 
-The queue, the summary and Settings explain iCloud too, at the owner's request. The facts come from Apple's support pages [104967](https://support.apple.com/en-us/104967) and [108782](https://support.apple.com/en-us/108782). The app cannot tell whether iCloud Photos is on, so the text says "if".
+Settings explains iCloud too, at the owner's request. The facts come from Apple's support pages [104967](https://support.apple.com/en-us/104967) and [108782](https://support.apple.com/en-us/108782). The app cannot tell whether iCloud Photos is on, so the text never says that it is.
 
 Testing on 2026-12-23 showed that a burst appears as one photo and is deleted as a whole. The package does not say which photos are bursts, so the app cannot label them.
 
 Results:
 
 - **Success:** the deleted count is the number of requested photos now missing from the library. Their decisions are cleared.
-- **Cancelled in the iOS prompt:** the queue is unchanged. Show "No photos were deleted."
-- **Error:** the queue is unchanged. Show the PRD's deletion failure message.
+- **Cancelled in the iOS prompt:** the trash is unchanged. Show "Nothing was deleted" and say that the user tapped Don't Allow.
+- **Error:** the trash is unchanged. Show "Nothing was deleted" and suggest a smaller batch.
 - **Access changed during deletion:** missing photos may be hidden rather than deleted. Do not report a count unless the delete call succeeded.
 
 The package should return a cancel as an error. The exact error must be confirmed on a real iPhone. Until it can be identified reliably, use "No photos were deleted. Your selection is saved." for both cases.
@@ -141,19 +145,18 @@ Only `photoService` may call delete, and only the confirmation action may call t
 
 ## Screens
 
-Changes from the PRD:
+Three tabs replace the PRD's Home screen: Swipe, Trash and Settings. The Trash tab shows how many photos are marked.
 
-- **Home:** no storage figure. The button reads "Continue Reviewing" when there is progress. Show a link to the deletion queue when it is not empty. **(call)**
-- **Photo Review:** Undo appears once, in the bottom controls. The top bar holds Close, progress, and a button showing the number marked, which opens the queue.
-- **Full-screen preview:** Keep and Delete record the decision and return to the next photo. When opened from the queue, it offers "Keep" and Back only. **(call)**
-- **Summary:** reviewed, kept, and deleted counts for the current round. "Reviewed" is kept plus deleted. If nothing was deleted, omit "Your gallery is now cleaner." Leaving the summary starts a new round. **(call)**
-- **Settings:** Appearance, Haptic Feedback, Start Over, iCloud and Deleting, Privacy, About, and Version.
-
-If a review ends with nothing marked, skip the queue and go to the summary.
+- **Getting started:** three intro cards that swipe like photos, where only right leads on, then a screen that explains swiping and asks for photo access. The intro shows only before iOS has asked for access. The button says "Continue", because Apple advises against "Allow" before its own prompt. Without access or photos, a message takes the place of the tabs and says what to do.
+- **Swipe:** the current photo with its age and date, the next photos behind it, and Trash, Undo and Keep. Upright photos fill the card, and wide photos are shown whole. After the last photo it leads to the trash, and Undo stays available.
+- **Full photo:** Trash and Keep record the decision and return to the next photo. When opened from the trash, it offers Keep only.
+- **Trash:** the marked photos. The heart keeps one. Empty trash asks for confirmation. The result of a deletion that did not fully succeed is shown above the photos.
+- **Deleted:** the deleted and kept counts for the current round, shown only after everything in the trash was deleted. Leaving it starts a new round.
+- **Settings:** progress, appearance, vibration, photo access, Start over, privacy, iCloud and deleting, and the version.
 
 Privacy text: "Rollora never uploads your photos." This replaces "Your photos stay on your iPhone", because iCloud may hold copies.
 
-Every swipe action also has a labelled button, so the app works with VoiceOver. Reduced Motion is respected. `#9CA3AF` is used for borders and icons but not for text on light backgrounds. Text uses a darker gray token. **(call)**
+Every swipe action also has a labelled button, so the app works with VoiceOver. Reduced Motion is respected. Text has a contrast of at least 4.5:1 in both themes.
 
 ## Structure
 

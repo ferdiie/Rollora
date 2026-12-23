@@ -1,7 +1,9 @@
-import { Alert, Appearance } from 'react-native';
+import { Appearance } from 'react-native';
 
 import { loadSettings, saveSettings } from '@/services/settingsService';
 import type { AppearanceSetting, Settings } from '@/types/settings';
+
+import { reportSaveError } from './saveErrors';
 
 /** Settings load and apply when the app first imports this file, before anything is drawn. */
 let listeners: (() => void)[] = [];
@@ -31,6 +33,6 @@ export function updateSettings(change: Partial<Settings>) {
   try {
     saveSettings(settings);
   } catch {
-    Alert.alert("Your setting wasn't saved", 'It will reset when you close the app.');
+    reportSaveError('setting');
   }
 }

@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Photo } from '@/types/photo';
 
-import { AppButton } from '../AppButton';
-import { EmptyState } from '../EmptyState';
-import { IconButton } from '../IconButton';
+import { MessageCard } from '../MessageCard';
+import { Overlay, OverlayHost } from '../Overlay';
 import { PhotoCard } from '../PhotoCard';
 import { PhotoImage } from '../PhotoImage';
-import { ReviewControls } from '../ReviewControls';
-import { StatTile } from '../StatTile';
+import { PillButton } from '../PillButton';
+import { Sheet } from '../Sheet';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 
@@ -19,114 +20,129 @@ const photo: Photo = {
   createdAt: new Date(2024, 2, 4, 12).getTime(),
 };
 
-test('AppButton calls its handler once, unless disabled', async () => {
+test('PillButton calls its handler once', async () => {
   const onPress = jest.fn();
-  await render(<AppButton label="Go" onPress={onPress} />);
+  await render(<PillButton label="Go" onPress={onPress} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Go' }));
   expect(onPress).toHaveBeenCalledTimes(1);
-
-  await screen.rerender(<AppButton label="Go" onPress={onPress} disabled />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Go' }));
-  expect(onPress).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled();
 });
 
-test('IconButton is named for VoiceOver and calls its handler once', async () => {
-  const onPress = jest.fn();
-  await render(<IconButton symbol="xmark" label="Close" onPress={onPress} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-  expect(onPress).toHaveBeenCalledTimes(1);
-});
-
-test('ReviewControls names each action and disables Undo without a handler', async () => {
-  const onDelete = jest.fn();
-  const onKeep = jest.fn();
-  await render(<ReviewControls onDelete={onDelete} onKeep={onKeep} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Keep' }));
-  expect(onDelete).toHaveBeenCalledTimes(1);
-  expect(onKeep).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
-
-  const onUndo = jest.fn();
-  await screen.rerender(<ReviewControls onDelete={onDelete} onKeep={onKeep} onUndo={onUndo} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
-  expect(onUndo).toHaveBeenCalledTimes(1);
-});
-
-test('StatTile reads its label and value together', async () => {
-  await render(<StatTile label="To Keep" value={1234} />);
-  expect(screen.getByLabelText('To Keep: 1,234')).toBeTruthy();
-});
-
-test('StatTile never splits a word or number at large text sizes', async () => {
-  await render(<StatTile label="Reviewed" value={12345} />);
-  for (const text of ['Reviewed', '12,345']) {
-    expect(screen.getByText(text).props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
-  }
-});
-
-test('EmptyState shows its text and action', async () => {
-  const onPress = jest.fn();
+test('MessageCard explains, lists steps in order and offers both actions', async () => {
+  const [first, second] = [jest.fn(), jest.fn()];
   await render(
-    <EmptyState symbol="photo" title="None" description="Nothing here" action={{ label: 'Retry', onPress }} />
+    <MessageCard
+      icon="lock"
+      title="Title"
+      body="Body"
+      steps={{ title: 'Do this', items: ['One', 'Two'] }}
+      action={{ label: 'Main', onPress: first }}
+      secondary={{ label: 'Other', onPress: second }}
+    />
   );
-  expect(screen.getByText('None')).toBeTruthy();
-  expect(screen.getByText('Nothing here')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
-  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('header', { name: 'Title' })).toBeTruthy();
+  expect(screen.getByLabelText('Step 1: One')).toBeTruthy();
+  expect(screen.getByLabelText('Step 2: Two')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Main' }));
+  expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 0]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
+  expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
 });
 
-test('PhotoCard shows the date only when there is one, without cropping', async () => {
-  await render(<PhotoCard photo={photo} />);
-  expect(screen.getByText('Mar 4, 2024')).toBeTruthy();
-  expect(screen.getByTestId('image').props.contentFit).toBe('contain');
+test('closing a Sheet never does what its main button does', async () => {
+  const [action, cancel, onClose] = [jest.fn(), jest.fn(), jest.fn()];
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 47, right: 0, bottom: 34, left: 0 },
+      }}>
+      <Sheet
+        title="Sure?"
+        body="Body"
+        details={['Detail']}
+        action={{ label: 'Do it', onPress: action }}
+        cancel={{ label: 'No', onPress: cancel }}
+        onClose={onClose}
+      />
+    </SafeAreaProvider>
+  );
+  await fireEvent.press(screen.getByTestId('sheet-backdrop'));
+  await fireEvent.press(screen.getByRole('button', { name: 'No' }));
+  expect([action, cancel, onClose].map((mock) => mock.mock.calls.length)).toEqual([0, 1, 1]);
+});
 
-  await screen.rerender(<PhotoCard photo={{ ...photo, createdAt: null }} />);
-  expect(screen.queryByText(/\d{4}/)).toBeNull();
+test('an overlay hides the app from VoiceOver, and leaves with its owner', async () => {
+  const app = (open: boolean) => (
+    <OverlayHost>
+      <Text>App</Text>
+      {open && (
+        <Overlay>
+          <Text>Question</Text>
+        </Overlay>
+      )}
+    </OverlayHost>
+  );
+  await render(app(true));
+  expect(screen.getByText('Question')).toBeTruthy();
+  expect(screen.queryByText('App', { includeHiddenElements: false })).toBeNull();
+  await screen.rerender(app(false));
+  expect(screen.queryByText('Question')).toBeNull();
+  expect(screen.getByText('App', { includeHiddenElements: false })).toBeTruthy();
+});
+
+describe('PhotoCard', () => {
+  test('shows how old an upright photo is, and fills the card', async () => {
+    await render(<PhotoCard photo={photo} />);
+    expect(screen.getByText('March 4, 2024')).toBeTruthy();
+    expect(screen.getByText(/ago$/)).toBeTruthy();
+    expect(screen.getByTestId('image').props.contentFit).toBe('cover');
+  });
+
+  test('shows a wide photo whole, and no date when there is none', async () => {
+    await render(<PhotoCard photo={{ ...photo, width: 400, height: 300, createdAt: null }} />);
+    expect(screen.getByTestId('image').props.contentFit).toBe('contain');
+    expect(screen.queryByText(/ago|2024/)).toBeNull();
+  });
+
+  test('explains a photo that did not load, and tries again', async () => {
+    await render(<PhotoCard photo={photo} onOpen={jest.fn()} />);
+    await fireEvent(screen.getByTestId('image'), 'error');
+    expect(screen.getByText("This photo didn't load")).toBeTruthy();
+    expect(screen.queryByText('March 4, 2024')).toBeNull();
+    expect(screen.queryByTestId('image')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByTestId('image')).toBeTruthy();
+  });
 });
 
 describe('PhotoImage', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
-  const show = () => render(<PhotoImage photo={photo} contentFit="contain" />);
+  const failure = () => <Text>Failed</Text>;
+  const image = (item = photo) => <PhotoImage photo={item} contentFit="contain" renderFailure={failure} />;
 
   test('shows a spinner until loaded, and never caches to disk', async () => {
-    await show();
+    await render(image());
     expect(screen.getByLabelText('Loading photo')).toBeTruthy();
     expect(screen.getByTestId('image').props.cachePolicy).toBe('memory');
     await fireEvent(screen.getByTestId('image'), 'load');
     expect(screen.queryByLabelText('Loading photo')).toBeNull();
-    await wait(20_000);
-    expect(screen.queryByText('Unable to load this photo.')).toBeNull();
   });
 
-  test('offers a retry after an error, which loads the image again', async () => {
-    await show();
-    await fireEvent(screen.getByTestId('image'), 'error', { error: 'offline' });
-    expect(screen.getByText('Unable to load this photo.')).toBeTruthy();
-    expect(screen.queryByTestId('image')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Try Again' }));
-    expect(screen.getByTestId('image')).toBeTruthy();
-    expect(screen.getByLabelText('Loading photo')).toBeTruthy();
-  });
-
-  test('offers a retry after 15 seconds without progress', async () => {
-    await show();
-    await wait(14_000);
-    await fireEvent(screen.getByTestId('image'), 'progress', { progress: 0.5 });
-    await wait(14_000);
-    expect(screen.queryByText('Unable to load this photo.')).toBeNull();
-    await wait(1_000);
-    expect(screen.getByText('Unable to load this photo.')).toBeTruthy();
+  test('gives up after 15 seconds without progress', async () => {
+    jest.useFakeTimers();
+    await render(image());
+    await act(async () => jest.advanceTimersByTime(14_000));
+    await fireEvent(screen.getByTestId('image'), 'progress', { loaded: 1, total: 2 });
+    await act(async () => jest.advanceTimersByTime(14_000));
+    expect(screen.queryByText('Failed')).toBeNull();
+    await act(async () => jest.advanceTimersByTime(1_000));
+    expect(screen.getByText('Failed')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   test('starts fresh for a different photo', async () => {
-    await show();
-    await fireEvent(screen.getByTestId('image'), 'error', { error: 'offline' });
-    await screen.rerender(<PhotoImage photo={{ ...photo, id: 'b' }} contentFit="contain" />);
-    expect(screen.getByTestId('image')).toBeTruthy();
+    await render(image());
+    await fireEvent(screen.getByTestId('image'), 'error');
+    await screen.rerender(image({ ...photo, id: 'ph://b' }));
+    expect(screen.getByTestId('image').props.source.uri).toBe('ph://b');
   });
 });

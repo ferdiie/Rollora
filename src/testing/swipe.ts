@@ -12,6 +12,11 @@ export async function press(name: string | RegExp) {
   await settle();
 }
 
+export async function openTab(name: string | RegExp) {
+  await fireEvent.press(screen.getByRole('tab', { name }));
+  await settle();
+}
+
 /** Drags the current photo sideways and lets go. */
 export async function swipe(translationX: number, velocityX = 0) {
   await act(async () => {
