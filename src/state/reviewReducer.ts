@@ -14,30 +14,23 @@ export function restarted(): ReviewState {
   return { decisions: new Map(), round: 1, roundDeleted: 0, history: [], heldId: null };
 }
 
-function firstPending(state: ReviewState, photos: Photo[], exceptId?: string): Photo | null {
-  return photos.find(({ id }) => id !== exceptId && !state.decisions.has(id)) ?? null;
-}
-
-export function currentPhoto(state: ReviewState, photos: Photo[]): Photo | null {
-  const held = photos.find(({ id }) => id === state.heldId && !state.decisions.has(id));
-  return held ?? firstPending(state, photos);
-}
-
-export function nextPhoto(state: ReviewState, photos: Photo[]): Photo | null {
-  return firstPending(state, photos, currentPhoto(state, photos)?.id);
-}
-
 function withDecision(state: ReviewState, photoId: string, decision: Decision) {
   const saved: SavedDecision = { decision, round: state.round };
   return new Map(state.decisions).set(photoId, saved);
 }
 
-export function decided(state: ReviewState, photoId: string, decision: Decision): ReviewState {
+/** `nextId` is the photo that comes on screen, which then stays current until it is decided. */
+export function decided(
+  state: ReviewState,
+  photoId: string,
+  decision: Decision,
+  nextId: string | null = null
+): ReviewState {
   return {
     ...state,
     decisions: withDecision(state, photoId, decision),
     history: [...state.history, photoId],
-    heldId: null,
+    heldId: nextId,
   };
 }
 
@@ -81,18 +74,46 @@ export function roundFinished(state: ReviewState): ReviewState {
   return { ...state, round: state.round + 1, roundDeleted: 0 };
 }
 
-export function summarize(state: ReviewState, photos: Photo[]) {
+/**
+ * Everything the screens need to know. It runs on every swipe and libraries can be huge, so it
+ * goes through the photos only once.
+ */
+export function deriveReview(state: ReviewState, photos: Photo[]) {
+  const lastDecided = state.history.at(-1);
   const marked: Photo[] = [];
   let kept = 0;
   let roundKept = 0;
+  let canUndo = false;
+  let held: Photo | null = null;
+  let first: Photo | null = null;
+  let second: Photo | null = null;
+
   for (const photo of photos) {
-    const saved = state.decisions.get(photo.id);
-    if (saved?.decision === 'delete') marked.push(photo);
-    if (saved?.decision === 'keep') {
+    const { id } = photo;
+    const saved = state.decisions.get(id);
+    if (id === lastDecided) canUndo = true;
+    if (!saved) {
+      if (id === state.heldId) held = photo;
+      else if (!first) first = photo;
+      else second ??= photo;
+    } else if (saved.decision === 'delete') {
+      marked.push(photo);
+    } else {
       kept++;
       if (saved.round === state.round) roundKept++;
     }
   }
+
   const reviewed = kept + marked.length;
-  return { reviewed, kept, marked, roundKept, hasPending: reviewed < photos.length };
+  return {
+    current: held ?? first,
+    next: held ? first : second,
+    reviewed,
+    kept,
+    marked,
+    roundKept,
+    hasPending: reviewed < photos.length,
+    // The last decided photo is almost always still there. If not, look for an earlier one.
+    canUndo: canUndo || undoTarget(state, photos) !== null,
+  };
 }

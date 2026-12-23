@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
@@ -95,14 +95,14 @@ export default function ReviewScreen() {
           />
         </>
       ) : (
-        <>
+        <ScrollView testID="review-end" contentContainerStyle={styles.end}>
           <EmptyState
             symbol="checkmark.circle"
             title="You've reviewed all available photos."
             action={whatNext}
           />
           {canUndo && <AppButton label="Undo" variant="secondary" onPress={stepBack} />}
-        </>
+        </ScrollView>
       )}
     </SafeAreaView>
   );
@@ -123,4 +123,5 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   cards: { flex: 1 },
+  end: { flexGrow: 1 },
 });

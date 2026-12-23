@@ -6,7 +6,7 @@ import type { Photo } from '@/types/photo';
 import type { Decision } from '@/types/review';
 
 import { usePhotoLibrary } from './PhotoLibraryProvider';
-import { currentPhoto, nextPhoto, restarted, summarize, undoTarget } from './reviewReducer';
+import { restarted } from './reviewReducer';
 import { createReviewStore } from './reviewStore';
 
 interface Review {
@@ -61,11 +61,8 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
     return {
       status: snapshot.status,
       retry: store.retry,
-      current: currentPhoto(saved, photos),
-      next: nextPhoto(saved, photos),
-      ...summarize(saved, photos),
+      ...store.derive(saved, photos),
       roundDeleted: saved.roundDeleted,
-      canUndo: undoTarget(saved, photos) !== null,
       decide: (photoId, decision) => store.decide(photos, photoId, decision),
       undo: () => store.undo(photos),
       unmark: store.unmark,

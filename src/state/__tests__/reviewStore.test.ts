@@ -140,3 +140,18 @@ test('stillMarked always reflects the latest choices', () => {
   store.unmark(a.id);
   expect(store.stillMarked([a.id])).toEqual([]);
 });
+
+test('the next photo stays put when an older one appears right after a decision', () => {
+  const store = createReviewStore(fakeService(), onSaveError);
+  const [older, first, second] = samplePhotos;
+  store.decide([first, second], first.id, 'keep');
+  expect(store.decide([older, first, second], older.id, 'delete')).toBe(false);
+  expect(store.decide([older, first, second], second.id, 'keep')).toBe(true);
+});
+
+test('a held photo that disappears gives way to the next pending one', () => {
+  const store = createReviewStore(fakeService(), onSaveError);
+  const [first, second, third] = samplePhotos;
+  store.decide([first, second, third], first.id, 'keep');
+  expect(store.decide([first, third], third.id, 'keep')).toBe(true);
+});

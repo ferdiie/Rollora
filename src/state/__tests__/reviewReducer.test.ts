@@ -1,15 +1,14 @@
 import { samplePhotos } from '@/testing/samplePhotos';
+import type { Photo } from '@/types/photo';
 import type { Decision } from '@/types/review';
 
 import {
-  currentPhoto,
   decided,
   deletionRecorded,
-  nextPhoto,
+  deriveReview,
   type ReviewState,
   restarted,
   roundFinished,
-  summarize,
   undone,
   undoTarget,
   unmarked,
@@ -17,6 +16,12 @@ import {
 
 const [a, b, c, d] = samplePhotos;
 const empty: ReviewState = { decisions: new Map(), round: 1, roundDeleted: 0, history: [], heldId: null };
+const currentPhoto = (state: ReviewState, photos: Photo[]) => deriveReview(state, photos).current;
+const nextPhoto = (state: ReviewState, photos: Photo[]) => deriveReview(state, photos).next;
+const summarize = (state: ReviewState, photos: Photo[]) => {
+  const { reviewed, kept, marked, roundKept, hasPending } = deriveReview(state, photos);
+  return { reviewed, kept, marked, roundKept, hasPending };
+};
 const choose = (...choices: [string, Decision][]) =>
   choices.reduce((state, [id, decision]) => decided(state, id, decision), empty);
 
@@ -93,4 +98,12 @@ test('recording a deletion forgets the photos, counts them and ends Undo', () =>
 test('a photo deleted just before the app closed is not counted or shown', () => {
   const state = choose([a.id, 'delete'], [b.id, 'delete']);
   expect(summarize(state, [b])).toMatchObject({ reviewed: 1, marked: [b] });
+});
+
+test('Undo is offered only while a decided photo is still there', () => {
+  const state = choose([a.id, 'keep'], [b.id, 'delete']);
+  expect(deriveReview(empty, [a, b]).canUndo).toBe(false);
+  expect(deriveReview(state, [a, b]).canUndo).toBe(true);
+  expect(deriveReview(state, [a, c]).canUndo).toBe(true);
+  expect(deriveReview(state, [c]).canUndo).toBe(false);
 });

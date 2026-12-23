@@ -177,6 +177,56 @@ test('haptics follow recorded choices only', async () => {
   expect(selectionAsync).toHaveBeenCalledTimes(1);
 });
 
+describe('iCloud', () => {
+  const notice =
+    'If you use iCloud Photos, these photos will also be deleted from iCloud and your other devices.';
+
+  test('the queue warns about iCloud whenever photos are marked', async () => {
+    resetStorage('delete');
+    await open('/deletion-queue');
+    expect(screen.getByText(notice)).toBeTruthy();
+    await press(/^Remove photo 1/);
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
+  test('the summary mentions recovery only when photos were deleted', async () => {
+    resetStorage('keep');
+    await open('/summary');
+    expect(screen.queryByText(/Recently Deleted/)).toBeNull();
+  });
+
+  test('Settings explains what deleting does', async () => {
+    await open('/settings');
+    expect(screen.getByText('iCloud and Deleting')).toBeTruthy();
+    for (const text of [
+      'Swiping never deletes anything. Photos are deleted only after you confirm in the deletion queue.',
+      'With iCloud Photos on, deleting a photo here also deletes it from iCloud and your other devices. To keep a photo, save a copy somewhere else first.',
+      "To check if it's on, open the iPhone's Settings, tap your name, then iCloud, then Photos.",
+      'In an iCloud Shared Photo Library, only the person who added a photo can recover it.',
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+  });
+});
+
+describe('Large text', () => {
+  test('the end of a review can scroll to its buttons', async () => {
+    resetStorage(...all('delete'));
+    await open('/review');
+    const end = within(screen.getByTestId('review-end'));
+    expect(screen.getByTestId('review-end').type).toBe('RCTScrollView');
+    expect(end.getByRole('button', { name: 'Review Before Deleting' })).toBeTruthy();
+  });
+
+  test('the queue title leaves room for the delete button', async () => {
+    resetStorage('delete');
+    await open('/deletion-queue');
+    for (const text of ['Review Before Deleting', '1 photo marked for deletion']) {
+      expect(screen.getByText(text).props.maxFontSizeMultiplier).toBe(1.5);
+    }
+  });
+});
+
 describe('Preview', () => {
   test('stays open when the decision was not saved', async () => {
     await open('/review');

@@ -24,6 +24,13 @@ const PRIVACY = [
   'Photos stored in iCloud are downloaded by iOS when you view them.',
 ];
 
+const ICLOUD = [
+  'Swiping never deletes anything. Photos are deleted only after you confirm in the deletion queue.',
+  'With iCloud Photos on, deleting a photo here also deletes it from iCloud and your other devices. To keep a photo, save a copy somewhere else first.',
+  "To check if it's on, open the iPhone's Settings, tap your name, then iCloud, then Photos.",
+  'In an iCloud Shared Photo Library, only the person who added a photo can recover it.',
+];
+
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { status, startOver } = useReview();
@@ -82,12 +89,12 @@ export default function SettingsScreen() {
         onPress={confirmStartOver}
       />
 
+      <Section title="iCloud and Deleting">
+        <Paragraphs texts={ICLOUD} />
+      </Section>
+
       <Section title="Privacy">
-        {PRIVACY.map((text) => (
-          <Text key={text} style={[typography.body, styles.paragraph, { color: colors.text }]}>
-            {text}
-          </Text>
-        ))}
+        <Paragraphs texts={PRIVACY} />
       </Section>
       <AppButton
         label="Open iPhone Settings"
@@ -103,6 +110,15 @@ export default function SettingsScreen() {
       </Section>
     </ScrollView>
   );
+}
+
+function Paragraphs({ texts }: { texts: string[] }) {
+  const { colors } = useTheme();
+  return texts.map((text) => (
+    <Text key={text} style={[typography.body, styles.paragraph, { color: colors.text }]}>
+      {text}
+    </Text>
+  ));
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

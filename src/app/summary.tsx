@@ -40,6 +40,12 @@ export default function SummaryScreen() {
         <StatTile label="Kept" value={result.kept} />
         <StatTile label="Deleted" value={result.deleted} />
       </View>
+      {result.deleted > 0 && (
+        <Text style={[typography.secondary, styles.text, { color: colors.textSecondary }]}>
+          Changed your mind? You can usually recover deleted photos for 30 days from Recently Deleted in
+          the Photos app.
+        </Text>
+      )}
       <View style={styles.buttons}>
         {result.hasPending && <AppButton label="Continue Reviewing" onPress={leaveTo('/review')} />}
         <AppButton

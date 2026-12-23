@@ -59,6 +59,13 @@ test('StatTile reads its label and value together', async () => {
   expect(screen.getByLabelText('To Keep: 1,234')).toBeTruthy();
 });
 
+test('StatTile never splits a word or number at large text sizes', async () => {
+  await render(<StatTile label="Reviewed" value={12345} />);
+  for (const text of ['Reviewed', '12,345']) {
+    expect(screen.getByText(text).props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+  }
+});
+
 test('EmptyState shows its text and action', async () => {
   const onPress = jest.fn();
   await render(

@@ -67,7 +67,7 @@ export default function DeletionQueueScreen() {
     const shownIds = marked.map(({ id }) => id);
     Alert.alert(
       `Delete ${formatPhotoCount(shownIds.length)}?`,
-      "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.\n\nIf a photo is part of a burst, the whole burst is deleted.",
+      "If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.\n\nYou can usually recover them for 30 days from Recently Deleted in the Photos app.\n\nIf a photo is part of a burst, the whole burst is deleted.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete Photos', style: 'destructive', onPress: () => void runDeletion(shownIds) },
@@ -79,11 +79,14 @@ export default function DeletionQueueScreen() {
     <SafeAreaView edges={['bottom']} style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerBackVisible: !deleting, gestureEnabled: !deleting }} />
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.5}
+          style={[typography.title, { color: colors.text }]}>
           Review Before Deleting
         </Text>
         {!deleting && marked.length > 0 && (
-          <Text style={[typography.body, { color: colors.textSecondary }]}>
+          <Text maxFontSizeMultiplier={1.5} style={[typography.body, { color: colors.textSecondary }]}>
             {`${formatPhotoCount(marked.length)} marked for deletion`}
           </Text>
         )}
@@ -103,6 +106,11 @@ export default function DeletionQueueScreen() {
             />
           </View>
           <View style={styles.footer}>
+            <Text
+              maxFontSizeMultiplier={1.5}
+              style={[typography.secondary, styles.notice, { color: colors.textSecondary }]}>
+              If you use iCloud Photos, these photos will also be deleted from iCloud and your other devices.
+            </Text>
             <AppButton label="Delete Selected Photos" variant="destructive" onPress={confirm} />
           </View>
         </>
@@ -118,5 +126,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, gap: spacing.xs },
   fill: { flex: 1 },
   deleting: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  footer: { paddingHorizontal: spacing.lg },
+  footer: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  notice: { textAlign: 'center' },
 });

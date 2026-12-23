@@ -1,7 +1,7 @@
 # SwipeClean MVP Design
 
 Date: 2026-12-23
-Status: awaiting approval
+Status: approved
 
 This document amends the SwipeClean PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
 
@@ -116,9 +116,15 @@ A photo that becomes inaccessible is hidden, but its decision is kept in case ac
 Confirmation text:
 
 > **Delete [number] photos?**
-> They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.
+> If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.
+>
+> You can usually recover them for 30 days from Recently Deleted in the Photos app.
+>
+> If a photo is part of a burst, the whole burst is deleted.
 
-The confirmation also says: "If a photo is part of a burst, the whole burst is deleted." Testing on 2026-12-23 showed that a burst appears as one photo and is deleted as a whole. The package does not say which photos are bursts, so the app cannot label them.
+The queue, the summary and Settings explain iCloud too, at the owner's request. The facts come from Apple's support pages [104967](https://support.apple.com/en-us/104967) and [108782](https://support.apple.com/en-us/108782). The app cannot tell whether iCloud Photos is on, so the text says "if".
+
+Testing on 2026-12-23 showed that a burst appears as one photo and is deleted as a whole. The package does not say which photos are bursts, so the app cannot label them.
 
 Results:
 
@@ -139,7 +145,7 @@ Changes from the PRD:
 - **Photo Review:** Undo appears once, in the bottom controls. The top bar holds Close, progress, and a button showing the number marked, which opens the queue.
 - **Full-screen preview:** Keep and Delete record the decision and return to the next photo. When opened from the queue, it offers "Keep" and Back only. **(call)**
 - **Summary:** reviewed, kept, and deleted counts for the current round. "Reviewed" is kept plus deleted. If nothing was deleted, omit "Your gallery is now cleaner." Leaving the summary starts a new round. **(call)**
-- **Settings:** Appearance, Haptic Feedback, Start Over, Privacy, About, and Version.
+- **Settings:** Appearance, Haptic Feedback, Start Over, iCloud and Deleting, Privacy, About, and Version.
 
 If a review ends with nothing marked, skip the queue and go to the summary.
 

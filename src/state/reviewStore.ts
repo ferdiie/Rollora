@@ -3,9 +3,9 @@ import type { Photo } from '@/types/photo';
 import type { Decision } from '@/types/review';
 
 import {
-  currentPhoto,
   decided,
   deletionRecorded,
+  deriveReview,
   restarted,
   type ReviewState,
   roundFinished,
@@ -16,6 +16,8 @@ import {
 
 export type ReviewSnapshot = { status: 'ready'; review: ReviewState } | { status: 'error' };
 
+type DerivedReview = ReturnType<typeof deriveReview>;
+
 /**
  * Holds the review outside React, so a second tap always sees the result of the first.
  * Every change is saved before it takes effect. If saving fails, nothing changes.
@@ -23,6 +25,7 @@ export type ReviewSnapshot = { status: 'ready'; review: ReviewState } | { status
 export function createReviewStore(service: typeof reviewService, onSaveError: () => void) {
   const listeners = new Set<() => void>();
   let snapshot = load();
+  let latest: { review: ReviewState; photos: Photo[]; result: DerivedReview } | null = null;
 
   function load(): ReviewSnapshot {
     try {
@@ -30,6 +33,14 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
     } catch {
       return { status: 'error' };
     }
+  }
+
+  /** Remembers the latest result, so a swipe and the render after it share the work. */
+  function derive(review: ReviewState, photos: Photo[]): DerivedReview {
+    if (latest?.review !== review || latest.photos !== photos) {
+      latest = { review, photos, result: deriveReview(review, photos) };
+    }
+    return latest.result;
   }
 
   function set(next: ReviewSnapshot) {
@@ -56,6 +67,8 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
       return () => void listeners.delete(listener);
     },
 
+    derive,
+
     retry: () => set(load()),
 
     /** Keeps the photo on screen current, even if an older one appears in the library. */
@@ -68,8 +81,9 @@ export function createReviewStore(service: typeof reviewService, onSaveError: ()
     decide(photos: Photo[], photoId: string, decision: Decision): boolean {
       if (snapshot.status !== 'ready') return false;
       const { review } = snapshot;
-      if (currentPhoto(review, photos)?.id !== photoId) return false;
-      return commit(decided(review, photoId, decision), () =>
+      const { current, next } = derive(review, photos);
+      if (current?.id !== photoId) return false;
+      return commit(decided(review, photoId, decision, next?.id), () =>
         service.saveDecision(photoId, { decision, round: review.round })
       );
     },

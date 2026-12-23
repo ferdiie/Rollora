@@ -59,7 +59,7 @@ test('asks first with the agreed words, and Cancel requests nothing', async () =
   const [title, message, buttons] = alert.mock.calls[0];
   expect(title).toBe('Delete 2 photos?');
   expect(message).toBe(
-    "They'll be removed from your photo library. If you use iCloud Photos, they'll be removed from your other devices too. iOS usually keeps deleted photos in Recently Deleted for a limited time.\n\nIf a photo is part of a burst, the whole burst is deleted."
+    "If you use iCloud Photos, they'll also be deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.\n\nYou can usually recover them for 30 days from Recently Deleted in the Photos app.\n\nIf a photo is part of a burst, the whole burst is deleted."
   );
   expect(buttons?.map(({ text, style }) => [text, style])).toEqual([
     ['Cancel', 'cancel'],
@@ -75,6 +75,11 @@ test('deleting partway through reports it and continues the review', async () =>
   expect(mocked.deletePhotos.mock.calls).toEqual([[[ids[0], ids[1]]]]);
   expect(screen).toHavePathname('/summary');
   expect(notificationAsync).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByText(
+      'Changed your mind? You can usually recover deleted photos for 30 days from Recently Deleted in the Photos app.'
+    )
+  ).toBeTruthy();
   expect(screen.getByText('Photos Deleted')).toBeTruthy();
   expect(screen.queryByText('Review Complete!')).toBeNull();
   for (const label of ['Reviewed: 3', 'Kept: 1', 'Deleted: 2']) {
