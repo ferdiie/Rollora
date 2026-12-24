@@ -17,7 +17,8 @@ const ALLOWED_DELETES: Record<string, string[]> = {
 /** Names that lead to a deletion, and the only files that may mention them. */
 const RESTRICTED: Record<string, string[]> = {
   'expo-media-library': ['services/photoService.ts'],
-  deletePhotos: ['services/photoService.ts', 'services/deletionService.ts'],
+  // The website's version only forgets sample pictures.
+  deletePhotos: ['services/photoService.ts', 'services/photoService.web.ts', 'services/deletionService.ts'],
   deleteMarkedPhotos: ['services/deletionService.ts', 'app/(tabs)/trash.tsx'],
   deleteAssets: [],
 };
@@ -50,6 +51,13 @@ test('the app has exactly one way to delete a photo', () => {
   expect(findProblems(files)).toEqual([]);
   const calls = files.flatMap(({ text }) => text.match(/Asset\.delete\(/g) ?? []);
   expect(calls).toHaveLength(1);
+});
+
+test('the demo website never touches a real photo library', () => {
+  const website = readSource().filter(({ path }) => path.includes('.web.'));
+  expect(website.map(({ path }) => path)).toContain('services/photoService.web.ts');
+  const connected = website.filter(({ text }) => /expo-media-library|['"/]photoService['"]/.test(text));
+  expect(connected).toEqual([]);
 });
 
 test.each([

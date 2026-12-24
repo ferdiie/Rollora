@@ -1,5 +1,4 @@
-import { Linking } from 'react-native';
-
+import { openSettings } from '@/services/systemService';
 import { dismissSaveError, type SaveError, useSaveError } from '@/state/saveErrors';
 
 import { Overlay } from './Overlay';
@@ -39,7 +38,7 @@ export function SaveErrorSheet() {
           label: 'Open iPhone Settings',
           onPress: () => {
             dismissSaveError();
-            void Linking.openSettings();
+            openSettings();
           },
         }}
         onClose={dismissSaveError}

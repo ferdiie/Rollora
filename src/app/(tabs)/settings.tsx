@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { type ReactNode, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -11,6 +11,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useSettings } from '@/hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
+import { openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 import type { AppearanceSetting } from '@/types/settings';
@@ -105,7 +106,7 @@ export default function SettingsScreen() {
               trackColor={{ true: colors.accent }}
             />
           </View>
-          <Row label="Photo access" onPress={() => void Linking.openSettings()}>
+          <Row label="Photo access" onPress={openSettings}>
             <AppText variant="strong" color="accentText">
               iPhone Settings
             </AppText>

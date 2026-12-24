@@ -3,7 +3,6 @@
     "name": "Rollora",
     "slug": "rollora",
     "version": "1.0.0",
-    "platforms": ["ios"],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rollora",

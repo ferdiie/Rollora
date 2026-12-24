@@ -11,6 +11,17 @@ An iPhone app for cleaning a photo library one swipe at a time. Runs entirely on
 
 If the phone cannot connect, try `npx expo start --tunnel`.
 
+## Demo website
+
+https://ferdiie.github.io/Rollora/ runs the app's real screens with sample photos. Every merge to `main` publishes it.
+
+    npm run site
+    npm run site:serve
+
+The first line builds the website. The second shows it on this computer and on phones on the same Wi-Fi.
+
+The website's own code is in `website/`, `assets/demo` and the files ending in `.web.ts` or `.web.tsx`. The iPhone app doesn't include any of it.
+
 ## Checks
 
     npm run lint

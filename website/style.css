@@ -1,0 +1,111 @@
+@font-face { font-family: Nunito; font-weight: 500; font-display: swap; src: url('fonts/Nunito_500Medium.ttf'); }
+@font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url('fonts/Nunito_800ExtraBold.ttf'); }
+@font-face { font-family: Nunito; font-weight: 900; font-display: swap; src: url('fonts/Nunito_900Black.ttf'); }
+
+:root {
+  color-scheme: light dark;
+  --sage: #52705f;
+  --background: #ffffff;
+  --text: #17181c;
+  --quiet: #5b5d66;
+  --accent: #52705f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e0f12;
+    --text: #ffffff;
+    --quiet: #b6b8c0;
+    --accent: #a9c7b5;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--background);
+  color: var(--text);
+  font: 500 1.125rem/1.45 Nunito, system-ui, sans-serif;
+}
+a { color: var(--accent); font-weight: 800; }
+a:focus-visible, iframe:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+main { display: flex; flex-direction: column; }
+.story { width: 100%; max-width: 36rem; margin: 0 auto; padding: 32px 24px 40px; }
+.logo { display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 1.5rem; font-weight: 900; }
+.logo svg { fill: currentColor; }
+h1 {
+  margin: 28px 0 16px;
+  font-size: clamp(2.4rem, 1.7rem + 3vw, 3.75rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.lead { font-size: 1.25rem; }
+.try { margin: 32px 0; }
+h2 { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 4px; }
+.button {
+  display: block;
+  margin-top: 18px;
+  padding: 16px 28px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+}
+.button:hover { background: #465f51; }
+ul { padding: 0; list-style: none; }
+li { padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--quiet) 30%, transparent); }
+li strong { font-weight: 900; }
+p, li { text-wrap: pretty; }
+footer { padding-top: 20px; color: var(--quiet); font-size: 1rem; }
+footer p + p { margin-top: 6px; }
+footer a { display: inline-block; padding: 10px 0; }
+
+/* On phones, the photos come first. */
+.stage { order: -1; background: var(--sage); overflow: hidden; }
+/* The button below already says it. */
+.phone, h2 { display: none; }
+.fan { position: relative; height: 300px; max-width: 390px; margin: 0 auto; }
+.fan img {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  width: 150px;
+  height: 200px;
+  margin-left: -75px;
+  border: 5px solid #ffffff;
+  border-radius: 22px;
+}
+.fan img:nth-child(1) { transform: translateX(-76px) rotate(-14deg); }
+.fan img:nth-child(2) { transform: translateX(76px) rotate(14deg); }
+.fan img:nth-child(3) { top: 34px; width: 174px; height: 232px; margin-left: -87px; }
+
+@media (min-width: 960px) {
+  main { display: grid; grid-template-columns: 1fr minmax(460px, 44%); min-height: 100vh; }
+  .story { align-self: center; padding: 40px 48px; }
+  .stage { order: 0; }
+  .button, .fan { display: none; }
+  h2 { display: block; }
+  .phone {
+    display: block;
+    position: sticky;
+    top: calc((100vh - 868px * var(--scale, 1)) / 2);
+    width: 414px;
+    height: 868px;
+    margin: 0 auto calc(-868px * (1 - var(--scale, 1)));
+    border: 12px solid #17181c;
+    border-radius: 54px;
+    overflow: hidden;
+    background: #17181c;
+    transform: scale(var(--scale, 1));
+    transform-origin: top center;
+  }
+  iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 42px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button { transition: background-color 150ms; }
+}

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -15,6 +15,7 @@ import { spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { deleteMarkedPhotos } from '@/services/deletionService';
+import { openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 import { formatNumber, formatPhotoCount } from '@/utils/format';
@@ -132,7 +133,7 @@ export default function TrashScreen() {
         title="These photos aren't here anymore"
         body="They may have been deleted in another app, or Rollora lost access to them. Rollora didn't delete anything."
         action={{ label: 'Back to swiping', onPress: toSwiping }}
-        secondary={{ label: 'Check photo access', onPress: () => void Linking.openSettings() }}
+        secondary={{ label: 'Check photo access', onPress: openSettings }}
       />
     );
   } else if (marked.length === 0) {

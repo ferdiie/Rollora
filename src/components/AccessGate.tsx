@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react';
-import { Linking, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 
 import { BusyScreen } from './BusyScreen';
 import { MessageCard, type MessageProps } from './MessageCard';
 import { Onboarding } from './Onboarding';
-
-const openSettings = () => void Linking.openSettings();
 
 /** Shows the app only when there are photos to work with. Otherwise it explains what to do. */
 export function AccessGate({ children }: { children: ReactNode }) {
