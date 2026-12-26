@@ -22,6 +22,7 @@ function Artwork() {
   return (
     <View
       accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={{ width: ART.width * scale, height: ART.height * scale, alignSelf: 'center' }}>
       <View style={[styles.art, { transform: [{ scale }] }]}>
         <Image source={require('../../assets/onboarding/receipt.jpg')} style={[styles.photo, styles.left]} />

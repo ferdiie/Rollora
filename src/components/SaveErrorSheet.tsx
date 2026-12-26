@@ -1,5 +1,5 @@
-import { Linking } from 'react-native';
-
+import { deviceText } from '@/constants/deviceText';
+import { openSettings } from '@/services/systemService';
 import { dismissSaveError, type SaveError, useSaveError } from '@/state/saveErrors';
 
 import { Overlay } from './Overlay';
@@ -33,13 +33,13 @@ export function SaveErrorSheet() {
       <Sheet
         title={title}
         body={body}
-        details={['Your iPhone may be low on storage. Check in Settings > General > iPhone Storage.']}
+        details={[deviceText.lowStorage]}
         action={{ label: action, onPress: dismissSaveError }}
         cancel={{
-          label: 'Open iPhone Settings',
+          label: deviceText.openSettings,
           onPress: () => {
             dismissSaveError();
-            void Linking.openSettings();
+            openSettings();
           },
         }}
         onClose={dismissSaveError}

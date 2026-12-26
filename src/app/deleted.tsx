@@ -9,7 +9,9 @@ import { IconTile } from '@/components/IconTile';
 import { PillButton } from '@/components/PillButton';
 import { ReturnHome } from '@/components/ReturnHome';
 import { palette } from '@/constants/colors';
+import { deviceText } from '@/constants/deviceText';
 import { spacing } from '@/constants/theme';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useReview } from '@/state/ReviewProvider';
 import { formatPhotoCount } from '@/utils/format';
 
@@ -19,12 +21,13 @@ export default function DeletedScreen() {
   // Leaving starts a new round, which must not reset the numbers while the screen closes.
   const [result] = useState({ kept: roundKept, deleted: roundDeleted });
 
-  if (result.deleted === 0) return <ReturnHome />;
-
   const leave = () => {
     finishRound();
     router.dismissTo('/');
   };
+  useBackButton(result.deleted > 0 ? leave : null);
+
+  if (result.deleted === 0) return <ReturnHome />;
 
   return (
     <SafeAreaView edges={{ top: 'additive', bottom: 'maximum' }} style={styles.screen}>
@@ -34,10 +37,7 @@ export default function DeletedScreen() {
         <AppText variant="display" accessibilityRole="header" style={styles.title}>
           {`${formatPhotoCount(result.deleted)}\ndeleted`}
         </AppText>
-        <AppText style={styles.white}>
-          Want one back? Look in Recently Deleted in the Photos app. iPhone usually keeps photos there for 30
-          days.
-        </AppText>
+        <AppText style={styles.white}>{deviceText.recover}</AppText>
         {result.kept > 0 && (
           <AppText variant="buttonSmall" style={styles.kept}>
             {`You kept ${formatPhotoCount(result.kept)} this time.`}

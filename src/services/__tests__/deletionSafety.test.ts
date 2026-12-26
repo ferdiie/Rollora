@@ -16,8 +16,17 @@ const ALLOWED_DELETES: Record<string, string[]> = {
 
 /** Names that lead to a deletion, and the only files that may mention them. */
 const RESTRICTED: Record<string, string[]> = {
-  'expo-media-library': ['services/photoService.ts'],
-  deletePhotos: ['services/photoService.ts', 'services/deletionService.ts'],
+  'expo-media-library': ['services/photoService.ts', 'services/photoService.android.ts'],
+  // The website's version only forgets sample pictures.
+  deletePhotos: [
+    'services/photoService.ts',
+    'services/photoService.android.ts',
+    'services/photoService.web.ts',
+    'services/deletionService.ts',
+  ],
+  // Android's trash. The photos can be restored from it.
+  'photo-trash': ['services/photoService.android.ts'],
+  PhotoTrash: [],
   deleteMarkedPhotos: ['services/deletionService.ts', 'app/(tabs)/trash.tsx'],
   deleteAssets: [],
 };
@@ -35,13 +44,13 @@ function findProblems(files: SourceFile[]): string[] {
   });
 }
 
-function readSource(): SourceFile[] {
+function readSource(folder = 'src', extension = /\.tsx?$/): SourceFile[] {
   const fs = jest.requireActual('node:fs');
-  const names: string[] = fs.readdirSync('src', { recursive: true });
+  const names: string[] = fs.readdirSync(folder, { recursive: true });
   return names
     .map((name) => name.replaceAll('\\', '/'))
-    .filter((name) => /\.tsx?$/.test(name) && !/__tests__|^testing\//.test(name))
-    .map((path) => ({ path, text: fs.readFileSync(`src/${path}`, 'utf8') }));
+    .filter((name) => extension.test(name) && !/__tests__|^testing\//.test(name))
+    .map((path) => ({ path, text: fs.readFileSync(`${folder}/${path}`, 'utf8') }));
 }
 
 test('the app has exactly one way to delete a photo', () => {
@@ -52,6 +61,25 @@ test('the app has exactly one way to delete a photo', () => {
   expect(calls).toHaveLength(1);
 });
 
+test('Android only ever moves photos to the trash', () => {
+  const native = readSource('modules', /\.(kt|java|ts|tsx)$/);
+  expect(native.map(({ path }) => path)).toContain('photo-trash/index.ts');
+  const code = native.map(({ text }) => text).join('\n');
+  expect(code.match(/createTrashRequest\(/g)).toHaveLength(1);
+  expect(code).not.toMatch(/createDeleteRequest|\.\s*delete\s*\(/);
+
+  const service = readSource().find(({ path }) => path === 'services/photoService.android.ts');
+  expect(service?.text).toContain('trash(');
+  expect(service?.text).not.toMatch(/\bdelete\s*\(|deleteAssets|\bAsset\b/);
+});
+
+test('the demo website never touches a real photo library', () => {
+  const website = readSource().filter(({ path }) => path.includes('.web.'));
+  expect(website.map(({ path }) => path)).toContain('services/photoService.web.ts');
+  const connected = website.filter(({ text }) => /expo-media-library|['"/]photoService['"]/.test(text));
+  expect(connected).toEqual([]);
+});
+
 test.each([
   'await asset.delete();',
   'await Album.delete([album], true);',
@@ -59,6 +87,8 @@ test.each([
   'new Asset(id).delete()',
   "Asset['delete'](all)",
   'photoService.deletePhotos(ids)',
+  "import { trash } from '../../modules/photo-trash';",
+  "requireNativeModule('PhotoTrash')",
   'deleteMarkedPhotos(ids)',
   "import { Asset } from 'expo-media-library';",
 ])('would catch: %s', (text) => {

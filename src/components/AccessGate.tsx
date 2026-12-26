@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
-import { Linking, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { deviceText } from '@/constants/deviceText';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 
 import { BusyScreen } from './BusyScreen';
 import { MessageCard, type MessageProps } from './MessageCard';
 import { Onboarding } from './Onboarding';
-
-const openSettings = () => void Linking.openSettings();
 
 /** Shows the app only when there are photos to work with. Otherwise it explains what to do. */
 export function AccessGate({ children }: { children: ReactNode }) {
@@ -32,16 +32,16 @@ export function AccessGate({ children }: { children: ReactNode }) {
       body: "Rollora can't see your photos yet. Any choices you've made are still saved.",
       steps: {
         title: 'Turn it on',
-        items: ['Tap the button below.', 'Tap Photos.', 'Choose Full Access, then come back.'],
+        items: deviceText.accessSteps,
       },
-      action: { label: 'Open iPhone Settings', onPress: openSettings },
+      action: { label: deviceText.openSettings, onPress: openSettings },
     };
   } else if (state.status === 'error') {
     message = {
       icon: 'refresh',
       title: "Your photos didn't load",
       body: "Rollora couldn't read your library. No photos were changed, and your choices are saved.",
-      steps: { title: 'Still not working?', items: ['Close Rollora and open it again.', 'Restart your iPhone.'] },
+      steps: { title: 'Still not working?', items: ['Close Rollora and open it again.', deviceText.restart] },
       action: { label: 'Try again', onPress: tryAgain },
     };
   } else if (status === 'error') {
@@ -53,8 +53,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
         title: 'Still not working?',
         items: [
           'Close Rollora and open it again.',
-          'Check for free space in Settings > General > iPhone Storage.',
-          'Restart your iPhone.',
+          deviceText.freeSpace,
+          deviceText.restart,
         ],
       },
       action: { label: 'Try again', onPress: retry },

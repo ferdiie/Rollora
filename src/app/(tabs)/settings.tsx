@@ -1,16 +1,18 @@
 import Constants from 'expo-constants';
 import { type ReactNode, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Overlay } from '@/components/Overlay';
 import { Sheet } from '@/components/Sheet';
 import { palette } from '@/constants/colors';
+import { deviceText, updatesUrl } from '@/constants/deviceText';
 import { radius, spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useSettings } from '@/hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
+import { openLink, openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 import type { AppearanceSetting } from '@/types/settings';
@@ -22,17 +24,6 @@ const APPEARANCES: { value: AppearanceSetting; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-const PRIVACY = [
-  'Rollora never uploads your photos. No account, no server. It saves only your choices, your settings, and the photo IDs it needs to remember them. Photos in iCloud are downloaded by your iPhone when you view them.',
-];
-
-const ICLOUD = [
-  'Swiping never deletes anything. Photos are deleted only after you empty the trash and confirm.',
-  'With iCloud Photos on, deleting a photo here also deletes it from iCloud and your other devices. To keep a photo, save a copy somewhere else first.',
-  "To check if it's on, open the iPhone's Settings, tap your name, then iCloud, then Photos.",
-  'In an iCloud Shared Photo Library, only the person who added a photo can recover it.',
-];
-
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { state } = usePhotoLibrary();
@@ -40,6 +31,7 @@ export default function SettingsScreen() {
   const { settings, update } = useSettings();
   const haptics = useHaptics();
   const [confirming, setConfirming] = useState(false);
+  const updates = updatesUrl;
 
   if (state.status !== 'ready') return null;
   const total = state.photos.length;
@@ -103,18 +95,21 @@ export default function SettingsScreen() {
               value={settings.haptics}
               onValueChange={changeHaptics}
               trackColor={{ true: colors.accent }}
+              // Android's own is teal.
+              thumbColor={Platform.OS === 'android' ? palette.white : undefined}
             />
           </View>
-          <Row label="Photo access" onPress={() => void Linking.openSettings()}>
+          <Row label="Photo access" onPress={openSettings}>
             <AppText variant="strong" color="accentText">
-              iPhone Settings
+              {deviceText.settings}
             </AppText>
           </Row>
+          {updates !== null && <Row label="Check for updates" onPress={() => openLink(updates)} />}
           <Row label="Start over" onPress={() => setConfirming(true)} />
         </View>
 
-        <Information title="Your photos stay private" texts={PRIVACY} />
-        <Information title="iCloud and deleting" texts={ICLOUD} />
+        <Information title="Your photos stay private" texts={[deviceText.privacy]} />
+        <Information title={deviceText.cloudTitle} texts={deviceText.cloud} />
 
         <AppText variant="version" color="textSecondary" style={styles.version}>
           {`Version ${Constants.expoConfig?.version ?? 'unknown'}`}

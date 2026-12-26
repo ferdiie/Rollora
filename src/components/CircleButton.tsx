@@ -35,5 +35,12 @@ export function CircleButton({ icon, label, onPress, size, iconSize, color, back
 
 const styles = StyleSheet.create({
   circle: { alignItems: 'center', justifyContent: 'center' },
-  shadow: { shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } },
+  shadow: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.28,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    // Android's shadow.
+    elevation: 5,
+  },
 });

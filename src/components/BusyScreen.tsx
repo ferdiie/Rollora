@@ -11,6 +11,7 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 
 import { spacing } from '@/constants/theme';
+import { useBackButton } from '@/hooks/useBackButton';
 import { useTheme } from '@/hooks/useTheme';
 
 import { AppText } from './AppText';
@@ -45,9 +46,19 @@ function Ring() {
   );
 }
 
+interface BusyScreenProps {
+  title: string;
+  body: string;
+  /** Turns off Android's Back button, for work that must not be left. */
+  blocksBack?: boolean;
+}
+
+const ignore = () => {};
+
 /** Covers the screen while something is happening that can't be interrupted. */
-export function BusyScreen({ title, body }: { title: string; body: string }) {
+export function BusyScreen({ title, body, blocksBack = false }: BusyScreenProps) {
   const { colors } = useTheme();
+  useBackButton(blocksBack ? ignore : null);
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Ring />

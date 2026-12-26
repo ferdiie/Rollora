@@ -1,15 +1,49 @@
 # Rollora
 
-An iPhone app for cleaning a photo library one swipe at a time. Runs entirely on the device.
+An iPhone and Android app for cleaning a photo library one swipe at a time. Runs entirely on the device.
 
 ## Run it on an iPhone
 
 1. Install Expo Go from the App Store.
 2. Run `npx expo login` here, and sign in to the same Expo account in Expo Go.
 3. Connect both devices to the same Wi-Fi network.
-4. Run `npx expo start` and scan the QR code with the Camera app.
+4. Run `npx expo start --go` and scan the QR code with the Camera app.
 
-If the phone cannot connect, try `npx expo start --tunnel`.
+If the phone cannot connect, try `npx expo start --go --tunnel`.
+
+## Run it on Android
+
+Expo Go can't open the photo library on Android, so the phone needs a test version of Rollora. It works on Android 11 and newer.
+
+1. Build it with `npx eas-cli@latest build --platform android --profile development`. Expo builds it online.
+2. Open the link on the phone and install the app.
+3. Connect both devices to the same Wi-Fi network, run `npx expo start`, and open the app.
+
+Build again only after changing `app.json`, `modules/` or a package with native code.
+
+### Release a new version
+
+1. Raise `version` in `app.json` and merge it to `main`.
+2. Build with `npx eas-cli@latest build --platform android --profile production`, then download the APK and name it `rollora.apk`.
+3. Install that file over the old version on a phone. Check that choices are still there, and delete and restore a photo.
+4. Create a GitHub Release tagged with the version, such as `v1.0.1`, and attach `rollora.apk`. The website and the app always link to the newest release.
+
+Every version must be signed with the same key, or people can't update. Expo keeps it, and `npx eas-cli@latest credentials` downloads a backup. Never commit it.
+
+People install it with the steps in [Installing Rollora on Android](docs/android-install.md).
+
+The Android code is in `modules/photo-trash` and the files ending in `.android.ts` or `.android.tsx`.
+
+## Demo website
+
+https://ferdiie.github.io/Rollora/ runs the app's real screens with sample photos. Every merge to `main` publishes it.
+
+    npm run site
+    npm run site:serve
+
+The first line builds the website. The second shows it on this computer and on phones on the same Wi-Fi.
+
+The website's own code is in `website/`, `assets/demo` and the files ending in `.web.ts` or `.web.tsx`. The iPhone app doesn't include any of it.
 
 ## Checks
 
@@ -18,7 +52,7 @@ If the phone cannot connect, try `npx expo start --tunnel`.
     npm test
     npx expo-doctor
 
-GitHub runs these on every pull request, and also checks that the iOS app can be bundled.
+GitHub runs these on every pull request, and also checks that the iPhone app, the Android app and the website can be bundled.
 
 ## Making a change
 

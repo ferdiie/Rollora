@@ -103,7 +103,7 @@ function CardContent({ title, body, hint, image, icon }: IntroCard) {
     <View style={styles.card}>
       {/* Scrolls when large text makes it taller than the card. */}
       <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.content}>
-        <View style={styles.picture} accessibilityElementsHidden>
+        <View style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Image source={image} style={styles.image} />
           {icon && (
             <View style={[styles.badge, { backgroundColor: icon === 'trash' ? palette.ink : palette.sage }]}>

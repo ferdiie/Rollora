@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { palette } from '@/constants/colors';
+import { deviceText } from '@/constants/deviceText';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { Photo } from '@/types/photo';
@@ -55,7 +56,7 @@ export function PhotoCard({ photo, caption = true, onOpen }: PhotoCardProps) {
             compact
             icon="cloudOff"
             title="This photo didn't load"
-            body="It may still be in iCloud. Check your internet connection, then try again."
+            body={deviceText.photoFailed}
             note="Not sure what it is? Tap Keep and it stays in your library."
             action={{ label: 'Try again', onPress: retry }}
           />

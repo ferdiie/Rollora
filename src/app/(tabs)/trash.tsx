@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -11,10 +11,12 @@ import { Overlay } from '@/components/Overlay';
 import { PhotoGrid } from '@/components/PhotoGrid';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
+import { deviceText } from '@/constants/deviceText';
 import { spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { deleteMarkedPhotos } from '@/services/deletionService';
+import { openSettings } from '@/services/systemService';
 import { usePhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { useReview } from '@/state/ReviewProvider';
 import { formatNumber, formatPhotoCount } from '@/utils/format';
@@ -22,18 +24,18 @@ import { formatNumber, formatPhotoCount } from '@/utils/format';
 const NOTICES = {
   cancelled: {
     title: 'Nothing was deleted',
-    body: "You tapped Don't Allow, so your photos are still in the trash.",
+    body: deviceText.deleteDeclined,
     advice: 'Changed your mind? Empty the trash again and tap Delete.',
   },
   failed: {
     title: 'Nothing was deleted',
-    body: "Your iPhone couldn't finish the request. Your photos are still in the trash.",
-    advice: 'Try again. If it keeps failing, restart your iPhone or keep a few and delete a smaller batch.',
+    body: deviceText.deleteFailed,
+    advice: deviceText.deleteFailedAdvice,
   },
   unverified: {
     title: 'Check what was deleted',
-    body: "Your iPhone accepted the request, but Rollora couldn't confirm the result.",
-    advice: 'Open Photos and look in Recently Deleted before you try again.',
+    body: deviceText.deleteUnverified,
+    advice: deviceText.deleteUnverifiedAdvice,
   },
 } satisfies Record<string, Notice>;
 
@@ -104,18 +106,15 @@ export default function TrashScreen() {
     <Sheet
       destructive
       title={`Delete ${formatPhotoCount(asking.length)}?`}
-      body={`${asking.length === 1 ? "It'll" : "They'll"} be removed from your photo library.`}
-      details={[
-        "Using iCloud Photos? They're also deleted from iCloud and all your devices. iCloud doesn't keep a separate copy.",
-        'You can usually recover them for 30 days from Recently Deleted in the Photos app.',
-        'If a photo is part of a burst, the whole burst is deleted.',
-      ]}
+      body={deviceText.deleteBody(asking.length)}
+      details={deviceText.deleteDetails}
       action={{ label: `Delete ${formatPhotoCount(asking.length)}`, onPress: () => void runDeletion(asking) }}
       cancel={{ label: 'Not yet', onPress: close }}
       onClose={close}
     />
   ) : deletingCount > 0 ? (
     <BusyScreen
+      blocksBack
       title={`Deleting ${formatPhotoCount(deletingCount)}`}
       body="Keep Rollora open until this finishes."
     />
@@ -132,7 +131,7 @@ export default function TrashScreen() {
         title="These photos aren't here anymore"
         body="They may have been deleted in another app, or Rollora lost access to them. Rollora didn't delete anything."
         action={{ label: 'Back to swiping', onPress: toSwiping }}
-        secondary={{ label: 'Check photo access', onPress: () => void Linking.openSettings() }}
+        secondary={{ label: 'Check photo access', onPress: openSettings }}
       />
     );
   } else if (marked.length === 0) {
@@ -160,7 +159,7 @@ export default function TrashScreen() {
                   {`${formatPhotoCount(marked.length)} in trash`}
                 </AppText>
                 <AppText variant="bodySmall" color="textSecondary">
-                  Still on your iPhone until you empty the trash. Tap the heart to keep one.
+                  {deviceText.inTrash}
                 </AppText>
               </View>
             }

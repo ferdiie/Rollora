@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DemoBar } from '@/components/DemoBar';
 import { OverlayHost } from '@/components/Overlay';
 import { SaveErrorSheet } from '@/components/SaveErrorSheet';
 import { useTheme } from '@/hooks/useTheme';
@@ -52,6 +53,7 @@ export default function RootLayout() {
         <ReviewProvider>
           <GestureHandlerRootView style={styles.root}>
             <StatusBar style={dark ? 'light' : 'dark'} />
+            <DemoBar />
             <OverlayHost>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" />

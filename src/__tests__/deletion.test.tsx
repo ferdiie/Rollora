@@ -5,6 +5,7 @@ import { notificationAsync } from 'expo-haptics';
 import * as photoService from '@/services/photoService';
 import { loadReview, resetStorage } from '@/testing/mockReviewService';
 import { samplePhotos } from '@/testing/samplePhotos';
+import { mockBackButton, pressBack } from '@/testing/backButton';
 import { openTab, press, settle } from '@/testing/swipe';
 import type { Photo } from '@/types/photo';
 
@@ -26,6 +27,7 @@ async function deleteFromLibrary(requested: string[]): Promise<'done'> {
 }
 
 beforeEach(() => {
+  mockBackButton();
   jest.mocked(notificationAsync).mockClear();
   mocked.deletePhotos.mockReset().mockImplementation(deleteFromLibrary);
   library = samplePhotos;
@@ -204,4 +206,33 @@ test('an unchecked result claims nothing', async () => {
   expect(screen).toHavePathname('/trash');
   expect(screen.getByText('Check what was deleted')).toBeTruthy();
   expect(loadReview().roundDeleted).toBe(0);
+});
+
+describe("Android's Back button", () => {
+  test('closes the question and deletes nothing', async () => {
+    await emptyTrash('delete', 'delete');
+    expect(await pressBack()).toBe(true);
+    expect(screen.queryByText('Delete 2 photos?')).toBeNull();
+    expect(screen.getByText('2 photos in trash')).toBeTruthy();
+    expect(mocked.deletePhotos).not.toHaveBeenCalled();
+  });
+
+  test('does nothing while photos are being deleted', async () => {
+    mocked.deletePhotos.mockImplementation(() => new Promise(() => {}));
+    await emptyTrash('delete', 'delete');
+    await confirm();
+    expect(await pressBack()).toBe(true);
+    expect(screen.getByText('Deleting 2 photos')).toBeTruthy();
+    // Still on the trash behind it, and not taken to another tab.
+    expect(screen.getByRole('tab', { name: /^Trash/, hidden: true })).toBeSelected();
+  });
+
+  test('leaves the result as its button does, which starts a new round', async () => {
+    await emptyTrash('delete', 'keep');
+    await confirm();
+    expect(screen.getByText('1 photo\ndeleted')).toBeTruthy();
+    expect(await pressBack()).toBe(true);
+    expect(screen.queryByText('1 photo\ndeleted')).toBeNull();
+    expect(loadReview()).toMatchObject({ round: 2, roundDeleted: 0 });
+  });
 });

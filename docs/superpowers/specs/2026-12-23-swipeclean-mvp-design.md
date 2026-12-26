@@ -7,6 +7,8 @@ The app was called SwipeClean until 2026-12-23. The PRD, the phase plans and the
 
 This document amends the Rollora PRD. Where the two disagree, this one wins. Anything not mentioned here follows the PRD, including colors, typography, screen layouts, and error messages.
 
+The owner approved an Android version on 2026-12-25. The Android section lists what differs there. Everything else applies to both phones.
+
 The owner replaced the look and the screens on 2026-12-23 with the Sage design, a PDF named "Rollora screens - Sage". The Screens section describes the result, and the [Sage UI plan](../plans/2026-12-23-sage-ui.md) lists the colors, sizes and differences from the PDF. In the app, the deletion queue is called the trash.
 
 Items marked **(call)** were chosen by the author of this document, not requested in the PRD.
@@ -27,7 +29,6 @@ Cleaning a large iPhone photo library by selecting photos one at a time is slow.
 - Storage recovered or photo storage estimates. The media library package does not provide file sizes.
 - Videos. Settings omits the "Review Videos" option, since it would do nothing. **(call)**
 - Duplicate detection, screenshot filters, date browsing, and the PRD's other future features.
-- Android.
 
 ## What would make this a failure
 
@@ -142,6 +143,17 @@ Results:
 The package should return a cancel as an error. The exact error must be confirmed on a real iPhone. Until it can be identified reliably, use "No photos were deleted. Your selection is saved." for both cases.
 
 Only `photoService` may call delete, and only the confirmation action may call that function.
+
+## Android
+
+The [Android plan](../plans/2026-12-24-android.md) has the details. Android 11 or newer is required.
+
+- **Deleting moves photos to Android's trash.** `expo-media-library` can only delete permanently on Android, so `modules/photo-trash` asks Android to trash the photos instead. The app never deletes permanently there.
+- The steps under Deletion stay the same, including both confirmations and the check of the library afterwards. A declined question is reported as "not OK", not as an error.
+- One request holds up to 2,000 photos. Photos beyond that stay in the app's trash, and the app says how many moved.
+- The app asks for photos only. Automatic backup is off, because it would copy the saved choices to Google Drive.
+- Texts that name the phone, its apps or its cloud are in `deviceText.ts` and `deviceText.android.ts`.
+- Back closes a question without deleting, and does nothing while photos are being deleted.
 
 ## Screens
 

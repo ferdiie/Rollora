@@ -1,7 +1,6 @@
-import { Appearance } from 'react-native';
-
 import { loadSettings, saveSettings } from '@/services/settingsService';
-import type { AppearanceSetting, Settings } from '@/types/settings';
+import { applyAppearance } from '@/services/systemService';
+import type { Settings } from '@/types/settings';
 
 import { reportSaveError } from './saveErrors';
 
@@ -9,11 +8,6 @@ import { reportSaveError } from './saveErrors';
 let listeners: (() => void)[] = [];
 let settings = loadSettings();
 applyAppearance(settings.appearance);
-
-/** Makes iOS's own parts, such as alerts, match the app. */
-function applyAppearance(appearance: AppearanceSetting) {
-  Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
-}
 
 export function getSettings(): Settings {
   return settings;

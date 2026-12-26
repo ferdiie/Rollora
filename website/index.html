@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rollora: tidy up your camera roll</title>
+    <meta name="description" content="Swipe right to keep a photo and left to trash it. Try the Rollora demo with sample photos." />
+    <meta name="theme-color" content="#52705F" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Rollora: tidy up your camera roll, one swipe at a time" />
+    <meta property="og:description" content="Try the demo with sample photos. Nothing to install." />
+    <meta property="og:url" content="https://ferdiie.github.io/Rollora/" />
+    <meta property="og:image" content="https://ferdiie.github.io/Rollora/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Three sample photos fanned out like cards, next to the name Rollora" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <div class="story">
+        <p class="logo">
+          <svg width="30" height="28" viewBox="0 0 26 24" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="14" height="18.5" rx="3.5" opacity="0.35" transform="rotate(-12 9.5 11.75)" />
+            <rect x="9.5" y="2.5" width="14" height="18.5" rx="3.5" transform="rotate(10 16.5 11.75)" />
+          </svg>
+          Rollora
+        </p>
+        <h1>Tidy up your camera roll, one swipe at a time.</h1>
+        <p class="lead">
+          Swipe right to keep a photo and left to trash it. Nothing is deleted until you empty the trash.
+        </p>
+
+        <section class="try" aria-labelledby="try">
+          <h2 id="try">Try the demo</h2>
+          <p>These are sample photos. The demo can't see or change anything on your device.</p>
+          <a class="button" href="app/">Try the demo</a>
+        </section>
+
+        <ul>
+          <li><strong>You decide.</strong> Check the trash before anything is deleted.</li>
+          <li><strong>Private.</strong> Rollora never uploads your photos. No account, no server.</li>
+          <li><strong>Made for big libraries.</strong> Stop any time and pick up where you left off.</li>
+        </ul>
+
+        <!-- Remove "hidden" once the first GitHub Release has rollora.apk. -->
+        <section class="android" id="android" aria-labelledby="get" hidden>
+          <h2 id="get">Get Rollora for Android</h2>
+          <p>Free, for phones with Android 11 or newer. It can't be installed on an iPhone.</p>
+          <a class="button" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk">Download for Android</a>
+
+          <h3>Install it</h3>
+          <ol>
+            <li>Tap the button on your Android phone, then open the downloaded file.</li>
+            <li>If your phone blocks it, tap <strong>Settings</strong> and allow installs from your browser. You can turn this off again afterwards.</li>
+            <li>Android may warn that it doesn't know this app, because it isn't from the Play Store. Only install Rollora from this page.</li>
+            <li>Open Rollora, tap <strong>Continue</strong> and allow access to your photos.</li>
+          </ol>
+
+          <h3>Get a photo back</h3>
+          <p>
+            Deleted photos move to your phone's trash. Open Google Photos and look in <strong>Trash</strong>, usually
+            within 30 days. Your phone's own gallery may not show them. If you use a backup, its copy may be removed too.
+          </p>
+
+          <h3>Update it</h3>
+          <p>
+            Rollora doesn't update by itself. In its Settings, tap <strong>Check for updates</strong>, then install the new
+            version over the old one. Don't uninstall first, or you'll lose your choices.
+          </p>
+
+          <h3>Your privacy</h3>
+          <p>
+            Rollora has no account, ads or tracking. Your photos and choices stay on your phone.
+          </p>
+
+          <h3>Something wrong?</h3>
+          <p>
+            <a href="https://github.com/ferdiie/Rollora/issues">Report a problem on GitHub</a>. Reports are public, so
+            don't include private photos.
+          </p>
+        </section>
+
+        <footer>
+          <p>Rollora for iPhone is built and tested, but isn't on the App Store yet.</p>
+          <p><a href="https://github.com/ferdiie/Rollora">See the code on GitHub</a></p>
+        </footer>
+      </div>
+
+      <div class="stage">
+        <div class="fan" aria-hidden="true">
+          <img src="images/receipt.jpg" alt="" width="720" height="960" />
+          <img src="images/coffee.jpg" alt="" width="720" height="960" />
+          <img src="images/beach.jpg" alt="" width="720" height="960" />
+        </div>
+        <div class="phone"></div>
+      </div>
+    </main>
+
+    <script>
+      // The demo loads here only where the phone fits, so mobile visitors don't download it twice.
+      const roomy = matchMedia('(min-width: 960px)');
+      const phone = document.querySelector('.phone');
+      const HEIGHT = 844 + 24;
+      function fit() {
+        if (!roomy.matches) return;
+        phone.style.setProperty('--scale', Math.min(1, (innerHeight - 48) / HEIGHT));
+        if (phone.firstChild) return;
+        const frame = document.createElement('iframe');
+        frame.title = 'Rollora demo with sample photos';
+        frame.src = 'app/';
+        phone.append(frame);
+      }
+      addEventListener('resize', fit);
+      fit();
+    </script>
+  </body>
+</html>
