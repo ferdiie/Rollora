@@ -21,6 +21,7 @@ export function IconTile({ icon, size = 'large' }: IconTileProps) {
   return (
     <View
       accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[styles.tile, shape, { marginHorizontal: shape.height * 0.07, marginVertical: shape.width * 0.07 }]}>
       <Icon name={icon} size={iconSize} color={palette.ink} strokeWidth={stroke} />
     </View>

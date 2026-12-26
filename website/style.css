@@ -60,6 +60,10 @@ ul { padding: 0; list-style: none; }
 li { padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--quiet) 30%, transparent); }
 li strong { font-weight: 900; }
 p, li { text-wrap: pretty; }
+ol { padding-left: 1.4em; }
+ol li { padding: 6px 0; border: 0; }
+.android { margin: 32px 0; }
+h3 { margin: 28px 0 4px; font-size: 1.2rem; font-weight: 900; }
 footer { padding-top: 20px; color: var(--quiet); font-size: 1rem; }
 footer p + p { margin-top: 6px; }
 footer a { display: inline-block; padding: 10px 0; }
@@ -67,7 +71,7 @@ footer a { display: inline-block; padding: 10px 0; }
 /* On phones, the photos come first. */
 .stage { order: -1; background: var(--sage); overflow: hidden; }
 /* The button below already says it. */
-.phone, h2 { display: none; }
+.phone, .try h2 { display: none; }
 .fan { position: relative; height: 300px; max-width: 390px; margin: 0 auto; }
 .fan img {
   position: absolute;
@@ -87,8 +91,8 @@ footer a { display: inline-block; padding: 10px 0; }
   main { display: grid; grid-template-columns: 1fr minmax(460px, 44%); min-height: 100vh; }
   .story { align-self: center; padding: 40px 48px; }
   .stage { order: 0; }
-  .button, .fan { display: none; }
-  h2 { display: block; }
+  .try .button, .fan { display: none; }
+  .try h2 { display: block; }
   .phone {
     display: block;
     position: sticky;

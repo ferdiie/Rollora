@@ -7,6 +7,21 @@
     "icon": "./assets/images/icon.png",
     "scheme": "rollora",
     "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.ferdiie.rollora",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#52705F"
+      },
+      "blockedPermissions": [
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
     "plugins": [
       "expo-router",
       [
@@ -22,14 +37,31 @@
         {
           "photosPermission": "Rollora shows your photos so you can choose which to keep or delete. Your photos are never uploaded.",
           "savePhotosPermission": false,
-          "preventAutomaticLimitedAccessAlert": true
+          "preventAutomaticLimitedAccessAlert": true,
+          "granularPermissions": [
+            "photo"
+          ]
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 30
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "81aef17a-1c0d-47d0-982c-c3795325282c"
+      }
+    },
+    "owner": "ferdii"
   }
 }

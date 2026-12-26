@@ -28,8 +28,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Bundle the iOS app
-        run: npx expo export --platform ios
+      - name: Bundle the iPhone and Android apps
+        run: npx expo export --platform ios --platform android
       - name: Build the demo website
         run: npm run site
 

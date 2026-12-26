@@ -131,6 +131,7 @@ export function Swipeable({ children, active, onDecide, drag, rightLabel, leftLa
     <GestureDetector gesture={pan}>
       <Animated.View
         accessibilityElementsHidden={!active}
+        importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
         style={[StyleSheet.absoluteFill, !active && styles.waiting, cardStyle]}>
         {children}
         <Stamp x={x} width={width} direction={1} label={rightLabel} color={palette.sage} />
@@ -158,6 +159,7 @@ function Stamp({ x, width, direction, label, color }: StampProps) {
     <Animated.View
       pointerEvents="none"
       accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         styles.stamp,
         // On the trailing side, which stays on screen the longest.

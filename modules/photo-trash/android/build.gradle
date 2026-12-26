@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.ferdiie.rollora.phototrash'
+version = '1.0.0'
+
+android {
+  namespace "com.ferdiie.rollora.phototrash"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Must match the version in expo-media-library's build.gradle.
+  implementation 'androidx.activity:activity-ktx:1.11.0'
+}

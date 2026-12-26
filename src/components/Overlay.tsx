@@ -22,7 +22,10 @@ export function OverlayHost({ children }: { children: ReactNode }) {
 
   return (
     <OverlayContext value={controls}>
-      <View style={styles.fill} accessibilityElementsHidden={current !== null}>
+      <View
+        style={styles.fill}
+        accessibilityElementsHidden={current !== null}
+        importantForAccessibility={current ? 'no-hide-descendants' : 'auto'}>
         {children}
       </View>
       {current && (

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useBackButton } from '@/hooks/useBackButton';
 import { balanceTitle } from '@/utils/format';
 
 import { AppText } from './AppText';
@@ -19,7 +20,7 @@ export interface SheetProps {
   action: MessageAction;
   destructive?: boolean;
   cancel: MessageAction;
-  /** Tapping outside, or the VoiceOver escape gesture. Never does what `action` does. */
+  /** Tapping outside, Android's Back button, or the VoiceOver escape gesture. Never does what `action` does. */
   onClose: () => void;
 }
 
@@ -28,6 +29,7 @@ export function Sheet({ title, body, details, action, destructive = false, cance
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  useBackButton(onClose);
 
   return (
     <View style={styles.screen} onAccessibilityEscape={onClose}>
