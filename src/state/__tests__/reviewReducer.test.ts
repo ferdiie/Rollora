@@ -22,6 +22,7 @@ const summarize = (state: ReviewState, photos: Photo[]) => {
   const { reviewed, kept, marked, roundKept, hasPending } = deriveReview(state, photos);
   return { reviewed, kept, marked, roundKept, hasPending };
 };
+const undoLast = (state: ReviewState, photos: Photo[]) => undone(state, undoTarget(state, photos)!);
 const choose = (...choices: [string, Decision][]) =>
   choices.reduce((state, [id, decision]) => decided(state, id, decision), empty);
 
@@ -37,8 +38,8 @@ test('reviews the oldest pending photo first, skipping decided ones', () => {
 test('three Undos restore three photos in reverse order', () => {
   let state = choose([a.id, 'keep'], [b.id, 'delete'], [c.id, 'keep']);
   for (const photo of [c, b, a]) {
-    expect(undoTarget(state, [a, b, c])).toBe(photo.id);
-    state = undone(state, photo.id);
+    expect(undoTarget(state, [a, b, c])?.photoId).toBe(photo.id);
+    state = undoLast(state, [a, b, c]);
     expect(currentPhoto(state, [a, b, c])).toBe(photo);
   }
   expect(undoTarget(state, [a, b, c])).toBeNull();
@@ -46,7 +47,7 @@ test('three Undos restore three photos in reverse order', () => {
 });
 
 test('an older photo appearing after Undo waits its turn', () => {
-  const state = undone(choose([b.id, 'keep']), b.id);
+  const state = undoLast(choose([b.id, 'keep']), [b]);
   expect(currentPhoto(state, [a, b, c])).toBe(b);
   expect(nextPhoto(state, [a, b, c])).toBe(a);
   expect(currentPhoto(decided(state, b.id, 'keep'), [a, b, c])).toBe(a);
@@ -54,8 +55,8 @@ test('an older photo appearing after Undo waits its turn', () => {
 
 test('Undo skips a photo that is gone and keeps its saved decision', () => {
   const state = choose([a.id, 'keep'], [b.id, 'delete']);
-  expect(undoTarget(state, [a, c])).toBe(a.id);
-  const after = undone(state, a.id);
+  expect(undoTarget(state, [a, c])?.photoId).toBe(a.id);
+  const after = undoLast(state, [a, c]);
   expect(after.decisions.get(b.id)?.decision).toBe('delete');
   expect(after.history).toEqual([]);
 });
@@ -69,7 +70,7 @@ test('counts only accessible photos, and remembers the rest', () => {
 test('removing from the queue keeps the photo and is not an Undo step', () => {
   const state = unmarked(choose([a.id, 'delete'], [b.id, 'keep']), a.id);
   expect(summarize(state, [a, b])).toMatchObject({ kept: 2, marked: [] });
-  expect(undoTarget(state, [a, b])).toBe(b.id);
+  expect(undoTarget(state, [a, b])?.photoId).toBe(b.id);
   expect(unmarked(state, 'ph://unknown')).toBe(state);
 });
 

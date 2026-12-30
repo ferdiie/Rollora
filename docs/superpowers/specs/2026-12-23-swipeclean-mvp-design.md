@@ -69,9 +69,9 @@ Every accessible photo is in one of three states: pending, keep, or delete. Only
 - **Review order:** pending photos, oldest first by creation time. Ties are broken by ID. **(call)**
 - **Current photo:** the first pending photo, or the photo just restored by Undo. No index is stored. Once shown, a photo stays current until it is decided, even if an older one appears.
 - **Progress:** the Swipe screen shows how many photos are left, and Settings shows "X of Y photos sorted". Y is all accessible photos, and X is those with a decision.
-- **Duplicate input:** a decision counts only if it is for the current photo, so fast swipes and button taps cannot decide twice.
+- **Duplicate input:** on the Swipe screen, a decision counts only if it is for the current photo, so fast swipes and button taps cannot decide twice. Compare can decide any photo it shows, and choosing the same thing twice changes nothing.
 - **New photos** appear as pending the next time the library is read.
-- **Undo** steps back through decisions made since the app opened. Each step restores the photo and its previous state. History clears after a successful deletion and when the app restarts. **(call)**
+- **Undo** steps back through decisions made since the app opened. Each step restores the photo and its previous state, which may be an earlier decision changed in Compare. History clears after a successful deletion and when the app restarts. **(call)**
 - **Removing a photo from the deletion queue** changes it to keep.
 - **Start over**, in Settings, asks for confirmation and then clears all decisions, including the deletion queue. It does not touch the photo library.
 
@@ -162,6 +162,7 @@ Three tabs replace the PRD's Home screen: Swipe, Trash and Settings. The Trash t
 - **Getting started:** three intro cards that swipe like photos, where only right leads on, then a screen that explains swiping and asks for photo access. The intro shows only before iOS has asked for access. The button says "Continue", because Apple advises against "Allow" before its own prompt. Without access or photos, a message takes the place of the tabs and says what to do.
 - **Swipe:** the current photo with its age and date, the next photos behind it, and Trash, Undo and Keep. Upright photos fill the card, and wide photos are shown whole. After the last photo it leads to the trash, and Undo stays available.
 - **Full photo:** Trash and Keep record the decision and return to the next photo. When opened from the trash, it offers Keep only.
+- **Compare:** opened by holding the photo, or with its Compare button. It shows up to 25 photos on each side, in library order, with their decisions. Swiping only looks. Trash and Keep decide the photo on screen, which stays there, and pressing the chosen one again takes the decision back. It never deletes anything.
 - **Trash:** the marked photos. The heart keeps one. Empty trash asks for confirmation. The result of a deletion that did not fully succeed is shown above the photos.
 - **Deleted:** the deleted and kept counts for the current round, shown only after everything in the trash was deleted. Leaving it starts a new round.
 - **Settings:** progress, appearance, vibration, photo access, Start over, privacy, iCloud and deleting, and the version.

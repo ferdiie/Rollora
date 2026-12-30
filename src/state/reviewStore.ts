@@ -3,6 +3,7 @@ import type { Photo } from '@/types/photo';
 import type { Decision } from '@/types/review';
 
 import {
+  cleared,
   decided,
   deletionRecorded,
   deriveReview,
@@ -92,12 +93,29 @@ export function createReviewStore(service: typeof reviewService, onSaveError: On
       );
     },
 
+    /** Decides any photo, or takes its decision back with null. Returns false if nothing changed. */
+    choose(photos: Photo[], photoId: string, decision: Decision | null): boolean {
+      if (snapshot.status !== 'ready') return false;
+      const { review } = snapshot;
+      if ((review.decisions.get(photoId)?.decision ?? null) === decision) return false;
+      if (!photos.some(({ id }) => id === photoId)) return false;
+      if (!decision) return commit(cleared(review, photoId), () => service.removeDecision(photoId));
+      const { current, next } = derive(review, photos);
+      const heldId = current?.id === photoId ? next?.id : current?.id;
+      return commit(decided(review, photoId, decision, heldId), () =>
+        service.saveDecision(photoId, { decision, round: review.round })
+      );
+    },
+
     /** Returns false if nothing was undone. */
     undo(photos: Photo[]): boolean {
       if (snapshot.status !== 'ready') return false;
-      const photoId = undoTarget(snapshot.review, photos);
-      if (!photoId) return false;
-      return commit(undone(snapshot.review, photoId), () => service.removeDecision(photoId));
+      const step = undoTarget(snapshot.review, photos);
+      if (!step) return false;
+      const { photoId, previous } = step;
+      return commit(undone(snapshot.review, step), () =>
+        previous ? service.saveDecision(photoId, previous) : service.removeDecision(photoId)
+      );
     },
 
     unmark(photoId: string): boolean {

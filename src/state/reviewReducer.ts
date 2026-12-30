@@ -3,9 +3,15 @@ import type { Decision, SavedDecision, SavedReview } from '@/types/review';
 
 /** The review rules, as pure functions. A photo without a decision is pending. */
 
+interface UndoStep {
+  photoId: string;
+  /** What Undo brings back. Null if the photo had no decision. */
+  previous: SavedDecision | null;
+}
+
 export interface ReviewState extends SavedReview {
-  /** Photos decided since the app opened, oldest first. */
-  history: readonly string[];
+  /** Decisions made since the app opened, oldest first. */
+  history: readonly UndoStep[];
   /** The photo on screen, or the one Undo brought back. It stays current until decided. */
   heldId: string | null;
 }
@@ -19,6 +25,10 @@ function withDecision(state: ReviewState, photoId: string, decision: Decision) {
   return new Map(state.decisions).set(photoId, saved);
 }
 
+function withStep(state: ReviewState, photoId: string): readonly UndoStep[] {
+  return [...state.history, { photoId, previous: state.decisions.get(photoId) ?? null }];
+}
+
 /** `nextId` is the photo that comes on screen, which then stays current until it is decided. */
 export function decided(
   state: ReviewState,
@@ -29,27 +39,37 @@ export function decided(
   return {
     ...state,
     decisions: withDecision(state, photoId, decision),
-    history: [...state.history, photoId],
+    history: withStep(state, photoId),
     heldId: nextId,
   };
 }
 
+/** Takes a decision back, and returns to the oldest pending photo. */
+export function cleared(state: ReviewState, photoId: string): ReviewState {
+  const decisions = new Map(state.decisions);
+  decisions.delete(photoId);
+  return { ...state, decisions, history: withStep(state, photoId), heldId: null };
+}
+
 /** The latest decided photo that can still be shown. */
-export function undoTarget(state: ReviewState, photos: Photo[]): string | null {
+export function undoTarget(state: ReviewState, photos: Photo[]): UndoStep | null {
   if (state.history.length === 0) return null;
   const accessible = new Set(photos.map(({ id }) => id));
-  return state.history.findLast((id) => accessible.has(id)) ?? null;
+  return state.history.findLast(({ photoId }) => accessible.has(photoId)) ?? null;
 }
 
 /** Drops newer history entries too: their photos are gone, but their decisions stay. */
-export function undone(state: ReviewState, photoId: string): ReviewState {
+export function undone(state: ReviewState, step: UndoStep): ReviewState {
+  const { photoId, previous } = step;
   const decisions = new Map(state.decisions);
-  decisions.delete(photoId);
+  if (previous) decisions.set(photoId, previous);
+  else decisions.delete(photoId);
   return {
     ...state,
     decisions,
-    history: state.history.slice(0, state.history.lastIndexOf(photoId)),
-    heldId: photoId,
+    history: state.history.slice(0, state.history.lastIndexOf(step)),
+    // A photo that still has a decision doesn't need another one.
+    heldId: previous ? state.heldId : photoId,
   };
 }
 
@@ -79,7 +99,7 @@ export function roundFinished(state: ReviewState): ReviewState {
  * goes through the photos only once.
  */
 export function deriveReview(state: ReviewState, photos: Photo[]) {
-  const lastDecided = state.history.at(-1);
+  const lastDecided = state.history.at(-1)?.photoId;
   const marked: Photo[] = [];
   let kept = 0;
   let roundKept = 0;

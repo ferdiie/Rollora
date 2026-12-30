@@ -29,6 +29,9 @@ interface Review {
   canUndo: boolean;
   /** Returns false if nothing was recorded. */
   decide: (photoId: string, decision: Decision) => boolean;
+  /** Decides any photo, or takes its decision back with null. Returns false if nothing changed. */
+  choose: (photoId: string, decision: Decision | null) => boolean;
+  decisionOf: (photoId: string) => Decision | null;
   /** Returns false if nothing was undone. */
   undo: () => boolean;
   /** Takes a photo out of the deletion queue by keeping it. Returns false if it was not saved. */
@@ -60,6 +63,8 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
       ...store.derive(saved, photos),
       roundDeleted: saved.roundDeleted,
       decide: (photoId, decision) => store.decide(photos, photoId, decision),
+      choose: (photoId, decision) => store.choose(photos, photoId, decision),
+      decisionOf: (photoId) => saved.decisions.get(photoId)?.decision ?? null,
       undo: () => store.undo(photos),
       unmark: store.unmark,
       stillMarked: store.stillMarked,

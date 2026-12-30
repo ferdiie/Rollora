@@ -30,6 +30,8 @@ export function useHaptics() {
             decision === 'keep' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium
           )
         ),
+      /** A long press was long enough. */
+      held: () => feedback(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
       undone: () => feedback(() => Haptics.selectionAsync()),
       deleted: () =>
         feedback(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),

@@ -13,6 +13,9 @@ const START = window.location.href;
 // Browsers drag pictures and select text, which would stop a mouse from swiping a card.
 document.addEventListener('dragstart', (event) => event.preventDefault());
 document.documentElement.style.userSelect = 'none';
+// Holding a picture opens the browser's menu, which would cover Compare.
+document.addEventListener('contextmenu', (event) => event.preventDefault());
+document.documentElement.style.setProperty('-webkit-touch-callout', 'none');
 
 // Browsers also count a drag as a click, which would open the photo that was just swiped.
 const DRAG_DISTANCE = 12;

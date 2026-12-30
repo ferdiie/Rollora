@@ -36,13 +36,20 @@ interface PhotoCardProps {
   /** Shows how old the photo is. Off for the photo waiting underneath, whose text would show beside the current one's. */
   caption?: boolean;
   onOpen?: () => void;
+  onCompare?: () => void;
 }
 
-export function PhotoCard({ photo, caption = true, onOpen }: PhotoCardProps) {
+export function PhotoCard({ photo, caption = true, onOpen, onCompare }: PhotoCardProps) {
   const { colors } = useTheme();
   // Filling the card would cut off the sides of a wide photo, so show it whole instead.
   const wide = photo.width > photo.height;
   const color = wide ? colors.text : palette.white;
+  const button = {
+    size: 40,
+    iconSize: 20,
+    color,
+    backgroundColor: wide ? colors.control : 'rgba(255, 255, 255, 0.28)',
+  };
   const age = photo.createdAt === null ? null : formatAge(photo.createdAt);
 
   return (
@@ -75,17 +82,10 @@ export function PhotoCard({ photo, caption = true, onOpen }: PhotoCardProps) {
               </AppText>
             )}
           </View>
-          {onOpen && (
-            <CircleButton
-              icon="expand"
-              label="View photo full screen"
-              onPress={onOpen}
-              size={40}
-              iconSize={20}
-              color={color}
-              backgroundColor={wide ? colors.control : 'rgba(255, 255, 255, 0.28)'}
-            />
+          {onCompare && (
+            <CircleButton icon="compare" label="Compare nearby photos" onPress={onCompare} {...button} />
           )}
+          {onOpen && <CircleButton icon="expand" label="View photo full screen" onPress={onOpen} {...button} />}
         </View>
       </PhotoImage>
     </View>

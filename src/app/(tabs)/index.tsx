@@ -40,6 +40,11 @@ export default function SwipeScreen() {
     if (undo()) haptics.undone();
   };
 
+  const compare = (id: string) => {
+    haptics.held();
+    router.push({ pathname: '/compare', params: { id } });
+  };
+
   const limitedNotice = state.access === 'limited' && (
     <View style={[styles.limited, { backgroundColor: colors.card }]}>
       <AppText variant="pill" style={styles.fill}>
@@ -98,6 +103,7 @@ export default function SwipeScreen() {
                 drag={drag}
                 onDecide={(decision) => record(photo.id, decision)}
                 onOpen={() => router.push({ pathname: '/preview', params: { id: photo.id, from: 'swipe' } })}
+                onCompare={state.photos.length > 1 ? () => compare(photo.id) : undefined}
               />
             )
         )}
