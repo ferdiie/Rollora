@@ -59,6 +59,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 {/* Not a modal, because modals would cover the sheets. */}
                 <Stack.Screen name="preview" options={{ animation: 'fade', gestureEnabled: false }} />
+                <Stack.Screen name="compare" options={{ animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="deleted" options={{ animation: 'fade', gestureEnabled: false }} />
               </Stack>
               <SaveErrorSheet />

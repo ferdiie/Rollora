@@ -15,16 +15,29 @@ interface SwipeCardProps {
   /** Returns false if the decision was not recorded, which brings the photo back. */
   onDecide: (decision: Decision) => boolean;
   onOpen: () => void;
+  /** Left out when there is nothing to compare with. */
+  onCompare?: () => void;
   drag: SharedValue<number>;
   ref?: Ref<SwipeableHandle>;
 }
 
-export function SwipeCard({ photo, active, onOpen, ...swipeable }: SwipeCardProps) {
+export function SwipeCard({ photo, active, onOpen, onCompare, ...swipeable }: SwipeCardProps) {
   return (
     <Swipeable active={active} rightLabel="Keep" leftLabel="Trash" {...swipeable}>
-      {/* The whole photo opens it too. VoiceOver uses the labelled button on the photo. */}
-      <Pressable accessible={false} disabled={!active} onPress={onOpen} style={styles.fill}>
-        <PhotoCard photo={photo} caption={active} onOpen={active ? onOpen : undefined} />
+      {/* The whole photo reacts too. VoiceOver uses the labelled buttons on the photo. */}
+      <Pressable
+        accessible={false}
+        disabled={!active}
+        onPress={onOpen}
+        onLongPress={onCompare}
+        delayLongPress={350}
+        style={styles.fill}>
+        <PhotoCard
+          photo={photo}
+          caption={active}
+          onOpen={active ? onOpen : undefined}
+          onCompare={active ? onCompare : undefined}
+        />
       </Pressable>
     </Swipeable>
   );

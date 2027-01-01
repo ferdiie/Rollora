@@ -155,3 +155,81 @@ test('a held photo that disappears gives way to the next pending one', () => {
   store.decide([first, second, third], first.id, 'keep');
   expect(store.decide([first, third], third.id, 'keep')).toBe(true);
 });
+
+describe('choosing in Compare', () => {
+  const [first, second, third] = samplePhotos;
+  const three = [first, second, third];
+  const open = () => {
+    const service = fakeService();
+    const store = createReviewStore(service, onSaveError);
+    const derived = () => {
+      const snapshot = store.getSnapshot();
+      if (snapshot.status !== 'ready') throw new Error('not ready');
+      return store.derive(snapshot.review, three);
+    };
+    const saved = (id: string) => service.loadReview().decisions.get(id)?.decision ?? null;
+    return { service, store, derived, saved };
+  };
+
+  test('a later photo leaves the one on the Swipe screen alone', () => {
+    const { store, derived, saved } = open();
+    expect(store.choose(three, second.id, 'delete')).toBe(true);
+    expect(saved(second.id)).toBe('delete');
+    expect(derived()).toMatchObject({ current: first, next: third, marked: [second] });
+  });
+
+  test('the photo on the Swipe screen makes way for the next', () => {
+    const { store, derived } = open();
+    store.choose(three, first.id, 'keep');
+    expect(derived()).toMatchObject({ current: second, next: third });
+  });
+
+  test('the same choice twice is one Undo step', () => {
+    const { service, store } = open();
+    expect(store.choose(three, second.id, 'keep')).toBe(true);
+    expect(store.choose(three, second.id, 'keep')).toBe(false);
+    expect(service.saveDecision).toHaveBeenCalledTimes(1);
+    expect(store.undo(three)).toBe(true);
+    expect(store.undo(three)).toBe(false);
+  });
+
+  test('clearing puts the photo back in line, in order', () => {
+    const { store, derived, saved } = open();
+    store.choose(three, first.id, 'keep');
+    store.hold(second.id);
+    expect(store.choose(three, first.id, null)).toBe(true);
+    expect(saved(first.id)).toBeNull();
+    expect(derived()).toMatchObject({ current: first, next: second, reviewed: 0 });
+    expect(store.choose(three, first.id, null)).toBe(false);
+  });
+
+  test('Undo brings back the choice before it, on screen and saved', () => {
+    const { store, derived, saved } = open();
+    store.decide(three, first.id, 'keep');
+    store.choose(three, first.id, 'delete');
+    store.choose(three, first.id, null);
+    store.undo(three);
+    expect(saved(first.id)).toBe('delete');
+    store.undo(three);
+    expect(saved(first.id)).toBe('keep');
+    expect(derived()).toMatchObject({ current: second, kept: 1, marked: [] });
+    store.undo(three);
+    expect(saved(first.id)).toBeNull();
+    expect(derived().current).toBe(first);
+  });
+
+  test('a failed save changes nothing', () => {
+    const { service, store } = open();
+    const before = store.getSnapshot();
+    service.saveDecision.mockImplementation(full);
+    expect(store.choose(three, second.id, 'delete')).toBe(false);
+    expect(store.getSnapshot()).toBe(before);
+    expect(onSaveError).toHaveBeenCalledWith('change');
+  });
+
+  test('a photo that is gone from the library is refused', () => {
+    const { service, store } = open();
+    expect(store.choose([first, third], second.id, 'delete')).toBe(false);
+    expect(service.saveDecision).not.toHaveBeenCalled();
+  });
+});
