@@ -23,11 +23,11 @@ const openSettingsTab = (url: string | null) => {
 
 beforeEach(() => openURL.mockReset().mockResolvedValue());
 
-test('Android opens the newest release, only when tapped', async () => {
+test('Android opens the Install section of the website, only when tapped', async () => {
   await openSettingsTab(androidUrl);
   expect(openURL).not.toHaveBeenCalled();
   await fireEvent.press(row()!);
-  expect(openURL.mock.calls).toEqual([['https://github.com/ferdiie/Rollora/releases/latest']]);
+  expect(openURL.mock.calls).toEqual([['https://ferdiie.github.io/Rollora/#get']]);
 });
 
 test('a phone that cannot open the link stays on Settings', async () => {
@@ -45,7 +45,9 @@ test('iPhone has no such row, because the App Store updates apps', async () => {
   expect(row()).toBeNull();
 });
 
-test('the website downloads from the same place', () => {
+test('the website has the address that the app opens', () => {
   const page: string = jest.requireActual('node:fs').readFileSync('website/index.html', 'utf8');
-  expect(page).toContain(`href="${androidUrl}/download/rollora.apk"`);
+  const [address, section] = androidUrl.split('#');
+  expect(page).toContain(`rel="canonical" href="${address}"`);
+  expect(page).toContain(`id="${section}"`);
 });
