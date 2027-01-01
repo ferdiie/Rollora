@@ -74,7 +74,7 @@
 - [ ] **Small group first:** the owner sends the file to 5 to 10 people for about a week, with at least one Samsung and one Xiaomi, Oppo or Vivo phone. Ask each: did it install, what warnings appeared, where did deleted photos go, and did restoring work?
 - [ ] Fix anything that loses photos, blocks installing or crashes. Then repeat Task 3 with the new build.
 - [ ] Owner creates a GitHub Release tagged `v1.0.0` on `main`, attaches `rollora.apk`, and adds short notes and the checksum.
-- [ ] Check the download link from a phone that isn't signed in to GitHub, then publish the website's Download button.
+- [ ] Check the download link from a phone that isn't signed in to GitHub, then fill in `website/release.json`, which shows the website's Download button.
 - [ ] Owner shares the **website link**, not the file. People then always get the newest version, and can see that it came from you.
 
 ### Task 5: Practise an update before you need one

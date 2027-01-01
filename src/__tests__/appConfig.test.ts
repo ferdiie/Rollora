@@ -49,7 +49,7 @@ describe('Android', () => {
     expect(config.android?.allowBackup).toBe(false);
   });
 
-  test('needs Android 11, the first with a system trash', () => {
-    expect(options('expo-build-properties')).toEqual({ android: { minSdkVersion: 30 } });
+  test('needs Android 11, the first with a system trash, and includes only code for phones', () => {
+    expect(options('expo-build-properties')).toEqual({ android: { minSdkVersion: 30, buildArchs: ['armeabi-v7a', 'arm64-v8a'] } });
   });
 });
