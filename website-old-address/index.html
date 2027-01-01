@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rollora has moved</title>
+    <link rel="canonical" href="https://rollora-app.vercel.app/" />
+    <meta property="og:title" content="Rollora" />
+    <meta property="og:url" content="https://rollora-app.vercel.app/" />
+    <meta property="og:image" content="https://rollora-app.vercel.app/share.png" />
+    <script>
+      // Keeps the page and the section, such as #get, which the app's "Check for updates" opens.
+      const page = location.pathname.replace(/^\/Rollora(?=\/|$)/i, '') || '/';
+      location.replace(`https://rollora-app.vercel.app${page}${location.search}${location.hash}`);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=https://rollora-app.vercel.app/" /></noscript>
+    <style>
+      body { margin: 15vh auto; padding: 0 24px; max-width: 32rem; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <p>Rollora has moved to <a href="https://rollora-app.vercel.app/">rollora-app.vercel.app</a>.</p>
+  </body>
+</html>

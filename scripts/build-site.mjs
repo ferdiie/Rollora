@@ -5,8 +5,6 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs
 import { fillPage } from './site-page.js';
 
 const SITE = 'site';
-/** The folder that GitHub Pages has the website in. Empty on Vercel and on this computer. */
-const SITE_PATH = process.env.ROLLORA_SITE_PATH ?? '';
 
 rmSync(SITE, { recursive: true, force: true });
 
@@ -31,6 +29,4 @@ for (const name of ['index.html', 'privacy.html']) {
   const html = readFileSync(`website/${name}`, 'utf8').replaceAll('\r\n', '\n');
   writeFileSync(`${SITE}/${name}`, fillPage(html, release));
 }
-const missing = readFileSync('website/404.html', 'utf8');
-writeFileSync(`${SITE}/404.html`, missing.replace(/(['"])\/(app\/?)?\1/g, (path) => path[0] + SITE_PATH + path.slice(1)));
 console.log(`Built ${SITE}/`);
