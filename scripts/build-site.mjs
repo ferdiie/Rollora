@@ -1,6 +1,8 @@
-// Builds the demo website into site/: the landing page, with the app inside site/app.
+// Builds the website into site/: the pages from website/, with the demo inside site/app.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+
+import { fillPage } from './site-page.js';
 
 const SITE = 'site';
 
@@ -15,17 +17,16 @@ if (status !== 0) process.exit(status ?? 1);
 if (!existsSync(`${SITE}/app/index.html`)) throw new Error('The export has no index.html');
 
 cpSync('website', SITE, { recursive: true });
+rmSync(`${SITE}/release.json`);
 cpSync('assets/images/icon.png', `${SITE}/icon.png`);
-mkdirSync(`${SITE}/images`);
-for (const name of ['beach', 'coffee', 'receipt']) {
-  cpSync(`assets/onboarding/${name}.jpg`, `${SITE}/images/${name}.jpg`);
+const release = JSON.parse(readFileSync('website/release.json', 'utf8'));
+if (process.argv.includes('--released')) {
+  // Shows the Install button before there is a release. Only for looking at it on this computer.
+  const { version } = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+  release.android ??= { version, size: '60 MB' };
 }
-mkdirSync(`${SITE}/fonts`);
-for (const [folder, name] of [
-  ['500Medium', 'Nunito_500Medium'],
-  ['800ExtraBold', 'Nunito_800ExtraBold'],
-  ['900Black', 'Nunito_900Black'],
-]) {
-  cpSync(`node_modules/@expo-google-fonts/nunito/${folder}/${name}.ttf`, `${SITE}/fonts/${name}.ttf`);
+for (const name of ['index.html', 'privacy.html']) {
+  const html = readFileSync(`website/${name}`, 'utf8').replaceAll('\r\n', '\n');
+  writeFileSync(`${SITE}/${name}`, fillPage(html, release));
 }
 console.log(`Built ${SITE}/`);

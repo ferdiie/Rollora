@@ -45,6 +45,7 @@
     "start": "expo start",
     "lint": "expo lint",
     "site": "node scripts/build-site.mjs",
+    "site:preview": "node scripts/build-site.mjs --released",
     "site:serve": "node scripts/serve-site.mjs",
     "test": "jest",
     "typecheck": "tsc --noEmit"

@@ -26,7 +26,8 @@ Build again only after changing `app.json`, `modules/` or a package with native 
 1. Raise `version` in `app.json` and merge it to `main`.
 2. Build with `npx eas-cli@latest build --platform android --profile production`, then download the APK and name it `rollora.apk`.
 3. Install that file over the old version on a phone. Check that choices are still there, and delete and restore a photo.
-4. Create a GitHub Release tagged with the version, such as `v1.0.1`, and attach `rollora.apk`. The website and the app always link to the newest release.
+4. Create a GitHub Release tagged with the version, such as `v1.0.1`, and attach `rollora.apk`. The website always downloads the newest release, and the app's **Check for updates** opens the website.
+5. Put the version and the file's size in `website/release.json`, such as `"android": { "version": "1.0.1", "size": "60 MB" }`, and merge it. For the first release, this is what shows the download. Set `compare` to `true` once the released app has Compare.
 
 Every version must be signed with the same key, or people can't update. Expo keeps it, and `npx eas-cli@latest credentials` downloads a backup. Never commit it.
 
@@ -34,16 +35,16 @@ People install it with the steps in [Installing Rollora on Android](docs/android
 
 The Android code is in `modules/photo-trash` and the files ending in `.android.ts` or `.android.tsx`.
 
-## Demo website
+## Website
 
-https://ferdiie.github.io/Rollora/ runs the app's real screens with sample photos. Every merge to `main` publishes it.
+https://ferdiie.github.io/Rollora/ presents Rollora, and has a demo that runs the app's real screens with sample photos. Every merge to `main` publishes it.
 
     npm run site
     npm run site:serve
 
-The first line builds the website. The second shows it on this computer and on phones on the same Wi-Fi.
+The first line builds the website. The second shows it on this computer and on phones on the same Wi-Fi. To see the Install button and its pop-up before there is a release, use `npm run site:preview` instead of the first line.
 
-The website's own code is in `website/`, `assets/demo` and the files ending in `.web.ts` or `.web.tsx`. The iPhone app doesn't include any of it.
+The pages are in `website/`, and the demo's own code is in `assets/demo` and the files ending in `.web.ts` or `.web.tsx`. The iPhone app doesn't include any of it.
 
 ## Checks
 

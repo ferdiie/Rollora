@@ -3,118 +3,416 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Rollora: tidy up your camera roll</title>
-    <meta name="description" content="Swipe right to keep a photo and left to trash it. Try the Rollora demo with sample photos." />
-    <meta name="theme-color" content="#52705F" />
+    <title>Rollora: clean up your camera roll, one swipe at a time</title>
+    <meta name="description" content="Swipe right to keep a photo and left to trash it. Free, private, and nothing is deleted until you say so." />
+    <link rel="canonical" href="https://ferdiie.github.io/Rollora/" />
+    <meta name="theme-color" content="#f6f8f6" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Rollora: tidy up your camera roll, one swipe at a time" />
-    <meta property="og:description" content="Try the demo with sample photos. Nothing to install." />
+    <meta property="og:site_name" content="Rollora" />
+    <meta property="og:title" content="Keepers only. Clean up your camera roll with Rollora" />
+    <meta property="og:description" content="Swipe right to keep a photo and left to trash it. Try it in your browser." />
     <meta property="og:url" content="https://ferdiie.github.io/Rollora/" />
     <meta property="og:image" content="https://ferdiie.github.io/Rollora/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Three sample photos fanned out like cards, next to the name Rollora" />
+    <meta property="og:image:alt" content="The words Keepers only, next to a stack of photos being swiped" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="icon.png" />
+    <link rel="preload" href="fonts/Nunito_900Black.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <!-- if android -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Rollora",
+        "operatingSystem": "Android 11 or newer",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "{{android.version}}",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "PHP" }
+      }
+    </script>
+    <!-- end -->
+    <script>
+      // Phones that can't install it, built-in browsers that may block it, and computers get their own advice.
+      const agent = navigator.userAgent;
+      const root = document.documentElement;
+      root.classList.add('js');
+      // iPads say they are Macs, but Macs have no touch screen.
+      const iphone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+      const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(agent);
+      root.dataset.device = iphone ? 'iphone' : !/Android/.test(agent) ? 'computer' : inApp ? 'in-app' : 'android';
+    </script>
   </head>
   <body>
-    <main>
-      <div class="story">
-        <p class="logo">
-          <svg width="30" height="28" viewBox="0 0 26 24" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="14" height="18.5" rx="3.5" opacity="0.35" transform="rotate(-12 9.5 11.75)" />
-            <rect x="9.5" y="2.5" width="14" height="18.5" rx="3.5" transform="rotate(10 16.5 11.75)" />
-          </svg>
-          Rollora
-        </p>
-        <h1>Tidy up your camera roll, one swipe at a time.</h1>
-        <p class="lead">
-          Swipe right to keep a photo and left to trash it. Nothing is deleted until you empty the trash.
-        </p>
+    <a class="skip" href="#main">Skip to the page</a>
 
-        <section class="try" aria-labelledby="try">
-          <h2 id="try">Try the demo</h2>
-          <p>These are sample photos. The demo can't see or change anything on your device.</p>
-          <a class="button" href="app/">Try the demo</a>
-        </section>
+    <svg width="0" height="0" hidden>
+      <symbol id="icon-logo" viewBox="0 0 26 24">
+        <rect x="2.5" y="2.5" width="14" height="18.5" rx="3.5" opacity="0.4" transform="rotate(-12 9.5 11.75)" />
+        <rect x="9.5" y="2.5" width="14" height="18.5" rx="3.5" transform="rotate(10 16.5 11.75)" />
+      </symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5" /></symbol>
+      <symbol id="icon-install" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></symbol>
+      <symbol id="icon-heart" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 8.2 4.7 4.7 4.7 0 0 1 12 6.9 4.7 4.7 0 0 1 15.8 4.7 4.7 4.7 0 0 1 20.5 9.4C20.5 15.6 12 20.5 12 20.5Z" />
+      </symbol>
+    </svg>
 
-        <ul>
-          <li><strong>You decide.</strong> Check the trash before anything is deleted.</li>
-          <li><strong>Private.</strong> Rollora never uploads your photos. No account, no server.</li>
-          <li><strong>Made for big libraries.</strong> Stop any time and pick up where you left off.</li>
-        </ul>
+    <header class="top">
+      <a class="logo" href="./"><svg aria-hidden="true"><use href="#icon-logo" /></svg>Rollora</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#private">Privacy</a>
+        <a href="#demo">Demo</a>
+        <a href="#questions">Questions</a>
+        <!-- if android -->
+        <a class="button install small" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk"><svg aria-hidden="true"><use href="#icon-install" /></svg>Install</a>
+        <!-- else -->
+        <a class="button small" href="#get">Get Rollora</a>
+        <!-- end -->
+      </nav>
+    </header>
 
-        <!-- Remove "hidden" once the first GitHub Release has rollora.apk. -->
-        <section class="android" id="android" aria-labelledby="get" hidden>
-          <h2 id="get">Get Rollora for Android</h2>
-          <p>Free, for phones with Android 11 or newer. It can't be installed on an iPhone.</p>
-          <a class="button" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk">Download for Android</a>
-
-          <h3>Install it</h3>
-          <ol>
-            <li>Tap the button on your Android phone, then open the downloaded file.</li>
-            <li>If your phone blocks it, tap <strong>Settings</strong> and allow installs from your browser. You can turn this off again afterwards.</li>
-            <li>Android may warn that it doesn't know this app, because it isn't from the Play Store. Only install Rollora from this page.</li>
-            <li>Open Rollora, tap <strong>Continue</strong> and allow access to your photos.</li>
-          </ol>
-
-          <h3>Get a photo back</h3>
-          <p>
-            Deleted photos move to your phone's trash. Open Google Photos and look in <strong>Trash</strong>, usually
-            within 30 days. Your phone's own gallery may not show them. If you use a backup, its copy may be removed too.
-          </p>
-
-          <h3>Update it</h3>
-          <p>
-            Rollora doesn't update by itself. In its Settings, tap <strong>Check for updates</strong>, then install the new
-            version over the old one. Don't uninstall first, or you'll lose your choices.
-          </p>
-
-          <h3>Your privacy</h3>
-          <p>
-            Rollora has no account, ads or tracking. Your photos and choices stay on your phone.
-          </p>
-
-          <h3>Something wrong?</h3>
-          <p>
-            <a href="https://github.com/ferdiie/Rollora/issues">Report a problem on GitHub</a>. Reports are public, so
-            don't include private photos.
-          </p>
-        </section>
-
-        <footer>
-          <p>Rollora for iPhone is built and tested, but isn't on the App Store yet.</p>
-          <p><a href="https://github.com/ferdiie/Rollora">See the code on GitHub</a></p>
-        </footer>
-      </div>
-
-      <div class="stage">
-        <div class="fan" aria-hidden="true">
-          <img src="images/receipt.jpg" alt="" width="720" height="960" />
-          <img src="images/coffee.jpg" alt="" width="720" height="960" />
-          <img src="images/beach.jpg" alt="" width="720" height="960" />
+    <main id="main">
+      <section class="hero">
+        <div class="pitch">
+          <!-- if android -->
+          <p class="badge">Now available for Android</p>
+          <!-- else -->
+          <p class="badge">Coming soon to Android</p>
+          <!-- end -->
+          <h1>Clean up your camera roll in the time it takes to scroll it.</h1>
+          <p class="lead">Swipe right to keep a photo, left to trash it. It all happens on your phone, offline and without an account.</p>
+          <div class="gesture" aria-hidden="true">
+            <span class="mark trash">Trash</span>
+            <svg viewBox="0 0 64 20"><path d="M62 10H4M12 2 4 10l8 8" /></svg>
+            <img src="images/beach.webp" alt="" width="600" height="800" />
+            <svg viewBox="0 0 64 20"><path d="M2 10h58M52 2l8 8-8 8" /></svg>
+            <span class="mark keep">Keep</span>
+          </div>
+          <div class="actions">
+            <!-- if android -->
+            <a class="button install large" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk"><svg aria-hidden="true"><use href="#icon-install" /></svg>Install for Android</a>
+            <a class="quiet" href="app/">Try the demo</a>
+            <!-- else -->
+            <a class="button large" href="app/">Try the demo</a>
+            <a class="quiet" href="#get">When can I get it?</a>
+            <!-- end -->
+          </div>
+          <!-- if android -->
+          <p class="fine">Free, for Android 11 or newer. Read how we handle <a href="privacy.html">your privacy</a>.</p>
+          <!-- end -->
+          <p class="fine">Developed by <strong>ferdiie</strong></p>
         </div>
-        <div class="phone"></div>
-      </div>
+
+        <div class="play">
+          <div class="handset">
+            <p class="title" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-logo" /></svg>Rollora</p>
+          <div class="stack" id="stack" role="group" aria-label="Six sample photos to sort" tabindex="0">
+            <div class="card" data-name="a beach"><img src="images/beach.webp" alt="A beach with a small boat" width="600" height="800" fetchpriority="high" draggable="false" /></div>
+            <div class="card" data-name="a blurry beach"><img src="images/beach-blurry.webp" alt="The same beach, tilted and blurry" width="600" height="800" draggable="false" /></div>
+            <div class="card" data-name="a cup of coffee"><img src="images/coffee.webp" alt="A cup of coffee from above" width="600" height="800" draggable="false" /></div>
+            <div class="card" data-name="an old receipt"><img src="images/receipt.webp" alt="A store receipt on a table" width="600" height="800" draggable="false" /></div>
+            <div class="card" data-name="a plant"><img src="images/plant.webp" alt="A plant in a pot" width="600" height="800" draggable="false" /></div>
+            <div class="card" data-name="a parking spot"><img src="images/parking.webp" alt="A parking garage pillar" width="600" height="800" draggable="false" /></div>
+            <div class="finished" hidden>
+              <h2 tabindex="-1">All sorted.</h2>
+              <p id="result"></p>
+              <button type="button" class="button small" id="again">Start again</button>
+            </div>
+          </div>
+          <div class="controls">
+            <button type="button" class="round ink" id="to-trash" aria-label="Trash"><svg aria-hidden="true"><use href="#icon-trash" /></svg></button>
+            <button type="button" class="round mist" id="undo" aria-label="Undo" disabled><svg aria-hidden="true"><use href="#icon-undo" /></svg></button>
+            <button type="button" class="round white" id="to-keep" aria-label="Keep"><svg aria-hidden="true"><use href="#icon-heart" /></svg></button>
+          </div>
+            <p class="count" id="count" role="status">Go on, swipe them.</p>
+          </div>
+          <div class="float keeping">
+            <p>Kept</p>
+            <ul id="kept" aria-label="Photos you kept"></ul>
+          </div>
+          <div class="float trashing">
+            <p>In the trash</p>
+            <p class="number" id="trashed">0</p>
+            <p>Nothing is deleted yet</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="benefits" aria-label="Why Rollora">
+        <ul>
+          <li>
+            <div class="art fan" aria-hidden="true"><img src="images/coffee-again.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/plant.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/beach.webp" alt="" width="600" height="800" loading="lazy" /></div>
+            <h2>Sort years of photos quickly</h2>
+            <p>One photo, one swipe. Stop any time and pick up where you left off.</p>
+          </li>
+          <li>
+            <div class="art back" aria-hidden="true"><img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /><span><svg aria-hidden="true"><use href="#icon-undo" /></svg></span></div>
+            <h2>Change your mind</h2>
+            <p>Undo a swipe, or tap the heart in the trash to keep a photo after all.</p>
+          </li>
+          <li>
+            <div class="art blurry" aria-hidden="true"><img src="images/plant-blurry.webp" alt="" width="360" height="480" loading="lazy" /><img src="images/coffee-blurry.webp" alt="" width="360" height="480" loading="lazy" /><img src="images/beach-blurry.webp" alt="" width="600" height="800" loading="lazy" /><span><svg aria-hidden="true"><use href="#icon-trash" /></svg></span></div>
+            <h2>Free up space</h2>
+            <p>Clear out the blurry ones, old receipts and five shots of the same coffee.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="tour">
+        <div id="rail" tabindex="0" role="group" aria-label="Pictures of the app">
+          <ul>
+            <li class="sage"><h3>Swipe right to keep</h3><p>Left goes to the trash.</p><img src="images/screen-swipe.webp" alt="Rollora with a beach photo being swiped right, stamped Keep" width="585" height="1200" loading="lazy" /></li>
+            <li class="tint low"><h3>Nothing is deleted yet</h3><p>Check your trash before you empty it.</p><img src="images/screen-trash.webp" alt="Rollora's trash with four photos, each with a heart to keep it" width="585" height="1200" loading="lazy" /></li>
+            <li class="ink mess"><h3>Blurry. Tilted. Oops.</h3><p>They never needed to stay.</p><div aria-hidden="true"><img src="images/parking.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/map.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/receipt.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/coffee-blurry.webp" alt="" width="360" height="480" loading="lazy" /><img src="images/beach-blurry.webp" alt="" width="600" height="800" loading="lazy" /></div></li>
+            <li class="sage low"><h3>Want one back?</h3><p>You can usually restore it for 30 days.</p><img src="images/screen-deleted.webp" alt="Rollora showing that four photos were deleted, and where to get them back" width="585" height="1200" loading="lazy" /></li>
+            <li class="tint"><h3>Look closer first</h3><p>Open a photo full screen and zoom in.</p><img src="images/screen-preview.webp" alt="Rollora showing one photo full screen, with Trash and Keep buttons" width="585" height="1200" loading="lazy" /></li>
+            <li class="ink"><h3>Easy on the eyes</h3><p>Light or dark, like your phone.</p><img src="images/screen-dark.webp" alt="Rollora in dark mode, with a photo being swiped left, stamped Trash" width="585" height="1200" loading="lazy" /></li>
+            <li class="sage low"><h3>Ready in a minute</h3><p>No sign-up. Open it and start swiping.</p><img src="images/screen-start.webp" alt="The first screen in Rollora: left to trash, right to keep" width="585" height="1200" loading="lazy" /></li>
+            <li class="tint low"><h3>Down to the last photo</h3><p>Stop any time. Your choices are saved.</p><img src="images/screen-done.webp" alt="Rollora saying that every photo is sorted" width="585" height="1200" loading="lazy" /></li>
+            <li class="ink air"><h3>No internet? No problem.</h3><p>Everything happens on your phone.</p><div class="vault" aria-hidden="true"><p><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>Airplane mode</p><div><img src="images/plant.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/beach.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/map.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/parking.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/beach-blurry.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/coffee-again.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/receipt.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/plant-blurry.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/beach.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/plant.webp" alt="" width="600" height="800" loading="lazy" /><img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /></div></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel how" id="how">
+        <h2>Done in three steps.</h2>
+        <ol>
+          <li><h3>Swipe</h3><p>Right to keep, left to trash. Your photos stay where they are while you choose.</p></li>
+          <li><h3>Check your trash</h3><p>Look through what you trashed, and keep anything you want back.</p></li>
+          <li><h3>Empty it</h3><p>You confirm in Rollora, then your phone asks once more.</p></li>
+        </ol>
+      </section>
+
+      <!-- if compare -->
+      <section class="panel compare" id="compare">
+        <div class="words">
+          <h2>You only need this one.</h2>
+          <p>Hold a photo to see the ones around it. Slide through them, keep the best shot, and trash the rest.</p>
+        </div>
+        <div class="viewer">
+          <div class="big"><img id="shot" src="images/coffee.webp" alt="Coffee, the sharp one" width="600" height="800" loading="lazy" /></div>
+          <div class="row" id="row" tabindex="0" role="group" aria-label="Five shots of the same coffee">
+            <button type="button" data-alt="Coffee, off to one side"><img src="images/coffee-again.webp" alt="" width="600" height="800" loading="lazy" /></button>
+            <button type="button" data-alt="Coffee, tilted"><img class="tilted" src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /></button>
+            <button type="button" data-alt="Coffee, the sharp one"><img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /></button>
+            <button type="button" data-alt="Coffee, blurry"><img class="blurred" src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /></button>
+            <button type="button" data-alt="Coffee, too close"><img class="close" src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" /></button>
+          </div>
+        </div>
+      </section>
+      <!-- end -->
+
+      <section class="panel private" id="private">
+        <div class="words">
+          <h2>Your photos stay yours.</h2>
+          <ul class="ticks">
+            <li><strong>Never uploaded.</strong> Rollora has no server to send them to, and it works in airplane mode.</li>
+            <li><strong>No account.</strong> No sign-up, no ads and no tracking.</li>
+            <li><strong>Nothing sudden.</strong> Photos leave your library only after you've said yes twice.</li>
+          </ul>
+          <p><a href="privacy.html">Read the privacy page</a></p>
+        </div>
+        <div class="vault" aria-hidden="true">
+          <p><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>Airplane mode</p>
+          <div>
+            <img src="images/plant.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/beach.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/map.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/parking.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/beach-blurry.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/coffee-again.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/receipt.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/plant-blurry.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/beach.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/plant.webp" alt="" width="600" height="800" loading="lazy" />
+            <img src="images/coffee.webp" alt="" width="600" height="800" loading="lazy" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel demo" id="demo">
+        <div class="words">
+          <h2>Try the whole app.</h2>
+          <p>This is the real Rollora, running in your browser with sample photos. It can't see or change yours.</p>
+          <a class="button" href="app/" id="open-demo">Try the demo</a>
+        </div>
+        <div class="phone" id="phone">
+          <img src="images/screen-swipe.webp" alt="" width="585" height="1200" loading="lazy" />
+        </div>
+      </section>
+
+      <section class="questions" id="questions">
+        <h2>Good to know</h2>
+        <div>
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. There's nothing to buy, and no ads.</p>
+          </details>
+          <details>
+            <summary>Can I get a deleted photo back?</summary>
+            <p>
+              Usually, for 30 days. On Android, open Google Photos and look in <strong>Trash</strong>. Your phone's own gallery
+              may not show it. After that, it's gone for good.
+            </p>
+          </details>
+          <details>
+            <summary>Will it free up space?</summary>
+            <p>
+              Yes, but not right away. Deleted photos wait in your phone's trash, where they still take up space until they're
+              removed for good.
+            </p>
+          </details>
+          <details>
+            <summary>What if I back up with Google Photos?</summary>
+            <p>
+              Deleting a photo from your phone may also remove its backup. If you want to keep a copy, save it somewhere else
+              first.
+            </p>
+          </details>
+          <details>
+            <summary>Why does Android show a warning?</summary>
+            <p>
+              Android warns about every app that doesn't come from the Play Store, and Rollora isn't there. Only install it
+              from this website.
+            </p>
+          </details>
+          <details>
+            <summary>How do I update it?</summary>
+            <p>
+              Rollora doesn't update by itself. In its Settings, tap <strong>Check for updates</strong>, then install the new
+              version over the old one. Don't uninstall first, or you'll lose your choices.
+            </p>
+          </details>
+          <details>
+            <summary>Does it sort videos too?</summary>
+            <p>Not at the moment. Rollora shows only photos and never touches your videos.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel get" id="get">
+        <!-- if android -->
+        <h2>Make room for the good ones.</h2>
+        <p>Free, for Android 11 or newer. Version {{android.version}}, {{android.size}}.</p>
+        <a class="button install large white" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk"><svg aria-hidden="true"><use href="#icon-install" /></svg>Install for Android</a>
+        <p class="fine"><button type="button" class="link" id="show-steps">How to install it</button></p>
+        <noscript><p class="fine">Open the downloaded file, allow installs from your browser if your phone asks, then tap Install.</p></noscript>
+        <!-- else -->
+        <h2>Coming soon to Android.</h2>
+        <p>The app is built, and we're testing it on more phones before sharing it. It will be free, for Android 11 or newer.</p>
+        <a class="button large white" href="app/">Try the demo</a>
+        <!-- end -->
+        <p class="fine">On an iPhone? Rollora isn't on the App Store yet, but you can <a href="app/">try the demo</a>.</p>
+      </section>
     </main>
 
+    <footer>
+      <div>
+        <p class="logo"><svg aria-hidden="true"><use href="#icon-logo" /></svg>Rollora</p>
+        <p>Clean up your camera roll, one swipe at a time. Private, offline and free.</p>
+      </div>
+      <nav aria-label="Product">
+        <h2>Product</h2>
+        <a href="#how">How it works</a>
+        <a href="app/">Try the demo</a>
+        <a href="#get">Get Rollora</a>
+      </nav>
+      <nav aria-label="Help">
+        <h2>Help</h2>
+        <a href="#questions">Questions</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <p class="fine">Developed by ferdiie</p>
+    </footer>
+
+    <!-- if android -->
+    <div class="bar" id="bar" hidden>
+      <p><strong>Rollora</strong>Free, {{android.size}}</p>
+      <a class="button install" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk"><svg aria-hidden="true"><use href="#icon-install" /></svg>Install</a>
+    </div>
+
+    <dialog id="install" aria-labelledby="install-title">
+      <div data-for="android">
+        <p class="warn" aria-hidden="true">!</p>
+        <h2 tabindex="-1" id="install-title">Heads up!</h2>
+        <p class="about" id="about" role="status">Android may show a security warning, because Rollora isn't from the Play Store.</p>
+        <details name="steps" id="how-download">
+          <summary>How to download</summary>
+          <ol>
+            <li>Tap <strong>Download anyway</strong> below.</li>
+            <li>Wait for the file to finish downloading.</li>
+            <li>Find <strong>rollora.apk</strong> in your Downloads.</li>
+          </ol>
+        </details>
+        <details name="steps" id="how-install">
+          <summary>How to install</summary>
+          <ol>
+            <li>Open <strong>rollora.apk</strong>.</li>
+            <li>If your phone asks, allow installs from your browser, then go back.</li>
+            <li>Tap <strong>Install</strong>. If a warning appears, read it, then choose to install anyway.</li>
+            <li>Open Rollora and allow access to your photos.</li>
+          </ol>
+        </details>
+        <a class="button wide" id="download" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk">Download anyway</a>
+        <button type="button" class="button wide cancel">Cancel</button>
+      </div>
+
+      <div data-for="in-app">
+        <p class="warn" aria-hidden="true">!</p>
+        <h2 tabindex="-1">Open this in your browser</h2>
+        <p class="about">Messenger, Facebook and Instagram may block the download.</p>
+        <ol>
+          <li>Tap the menu, usually <strong>⋮</strong> or <strong>…</strong>, at the top or bottom of the screen.</li>
+          <li>Choose <strong>Open in browser</strong> or <strong>Open in Chrome</strong>.</li>
+          <li>Tap <strong>Install</strong> there.</li>
+        </ol>
+        <p id="copied" role="status"></p>
+        <button type="button" class="button wide" id="copy">Copy the link instead</button>
+        <button type="button" class="button wide cancel">Cancel</button>
+      </div>
+
+      <div data-for="iphone">
+        <h2 tabindex="-1">Not on iPhone yet</h2>
+        <p class="about">This version is only for Android. Rollora isn't on the App Store yet, but you can try all of it in your browser with sample photos.</p>
+        <a class="button wide" href="app/">Try the demo</a>
+        <button type="button" class="button wide cancel">Cancel</button>
+      </div>
+
+      <div data-for="computer">
+        <h2 tabindex="-1">Install it on your phone</h2>
+        <p class="about">Point your Android phone's camera at this code, then tap <strong>Install</strong> on the page that opens.</p>
+        <img class="qr" src="images/qr.svg" alt="QR code for this website" width="220" height="220" loading="lazy" />
+        <a class="button wide" href="https://github.com/ferdiie/Rollora/releases/latest/download/rollora.apk">Download the file here instead</a>
+        <button type="button" class="button wide cancel">Cancel</button>
+      </div>
+    </dialog>
+    <!-- end -->
+
+    <script src="stack.js" defer></script>
+    <script src="rail.js" defer></script>
+    <!-- if android -->
+    <script src="install.js" defer></script>
+    <!-- end -->
+    <!-- if compare -->
+    <script src="compare.js" defer></script>
+    <!-- end -->
     <script>
-      // The demo loads here only where the phone fits, so mobile visitors don't download it twice.
-      const roomy = matchMedia('(min-width: 960px)');
-      const phone = document.querySelector('.phone');
-      const HEIGHT = 844 + 24;
-      function fit() {
-        if (!roomy.matches) return;
-        phone.style.setProperty('--scale', Math.min(1, (innerHeight - 48) / HEIGHT));
-        if (phone.firstChild) return;
+      // On large screens the demo opens inside the page, but only when asked for: it is a few megabytes.
+      document.getElementById('open-demo').addEventListener('click', (event) => {
+        if (!matchMedia('(min-width: 900px)').matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
         const frame = document.createElement('iframe');
         frame.title = 'Rollora demo with sample photos';
         frame.src = 'app/';
-        phone.append(frame);
-      }
-      addEventListener('resize', fit);
-      fit();
+        document.getElementById('phone').replaceChildren(frame);
+        event.currentTarget.hidden = true;
+        frame.focus();
+      });
     </script>
   </body>
 </html>

@@ -2,7 +2,7 @@
 
 You need a phone with Android 11 or newer. To check, open **Settings > About phone > Android version**.
 
-1. On your phone, open https://ferdiie.github.io/Rollora/ and tap **Download for Android**.
+1. On your phone, open https://ferdiie.github.io/Rollora/ and tap **Install for Android**, then **Download anyway**. If you opened it from Messenger or Facebook, choose **Open in browser** in their menu first.
 2. Open the downloaded file. If your phone says it can't install apps from this source, tap **Settings** and allow it for your browser.
 3. Android may warn that it doesn't know this app, because it isn't from the Play Store. Only install Rollora from the link above.
 4. Open Rollora, tap **Continue**, and allow access to your photos.
@@ -19,4 +19,4 @@ After installing, you can turn off the permission you gave your browser in step 
 
 ## Updating
 
-Rollora doesn't update by itself. In its Settings, tap **Check for updates**, download `rollora.apk` and install it over the old one. Don't uninstall first, or you'll lose your progress.
+Rollora doesn't update by itself. In its Settings, tap **Check for updates** to open the website. If its version is newer than yours, install it over the old one. Don't uninstall first, or you'll lose your progress.
