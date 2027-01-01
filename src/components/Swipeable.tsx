@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, useEffect, useImperativeHandle } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useCompetingGestures, useLongPressGesture, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
   type SharedValue,
@@ -20,6 +20,7 @@ import { swipeOutcome } from '@/utils/swipe';
 import { AppText } from './AppText';
 
 const LEAVE_MS = 180;
+const HOLD_MS = 350;
 const MAX_TILT_DEGREES = 13;
 /** How far a card follows a swipe that leads nowhere. */
 const RESISTANCE = 0.25;
@@ -38,6 +39,8 @@ interface SwipeableProps {
   active: boolean;
   /** Returns false if the decision was not recorded, which brings the card back. */
   onDecide: (decision: Decision) => boolean;
+  /** Called when the card is held still. */
+  onHold?: () => void;
   /** From -1 (left) to 1 (right). The current card writes it, and the rest of the screen follows. */
   drag: SharedValue<number>;
   /** What each side does. A card without a left side springs back from it. */
@@ -47,7 +50,7 @@ interface SwipeableProps {
 }
 
 /** A card that can be swiped away. Fills its parent. */
-export function Swipeable({ children, active, onDecide, drag, rightLabel, leftLabel, ref }: SwipeableProps) {
+export function Swipeable({ children, active, onDecide, onHold, drag, rightLabel, leftLabel, ref }: SwipeableProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const x = useSharedValue(0);
@@ -55,8 +58,14 @@ export function Swipeable({ children, active, onDecide, drag, rightLabel, leftLa
   const rightOnly = leftLabel === undefined;
 
   useEffect(() => {
-    if (active) drag.set(0);
-  }, [active, drag]);
+    if (!active) return;
+    scheduleOnUI(() => {
+      'worklet';
+      drag.set(0);
+      // A quick swipe can be under way, or over, before the card before it made room.
+      if (leaving.get()) drag.set(withTiming(Math.sign(x.get()), { duration: LEAVE_MS }));
+    });
+  }, [active, drag, leaving, x]);
 
   const finish = (decision: Decision) => {
     if (onDecide(decision)) return;
@@ -74,7 +83,7 @@ export function Swipeable({ children, active, onDecide, drag, rightLabel, leftLa
       return;
     }
     const side = decision === 'keep' ? 1 : -1;
-    drag.set(withTiming(side, { duration: LEAVE_MS }));
+    if (active) drag.set(withTiming(side, { duration: LEAVE_MS }));
     x.set(
       withTiming(side * width * 1.3, { duration: LEAVE_MS }, (finished) => {
         if (finished) scheduleOnRN(finish, decision);
@@ -88,47 +97,68 @@ export function Swipeable({ children, active, onDecide, drag, rightLabel, leftLa
     },
   }));
 
+  /** The waiting card can be swiped as soon as the one above it is on its way out. */
+  const swipeable = () => {
+    'worklet';
+    return !leaving.get() && (active || drag.get() !== 0 || x.get() !== 0);
+  };
+
   const pan = usePanGesture({
-    testID: active ? 'swipe-card' : undefined,
-    enabled: active,
+    testID: active ? 'swipe-card' : 'next-swipe-card',
     // Small movements still count as a tap, which can open the card.
     activeOffsetX: [-12, 12],
     onUpdate: ({ translationX }) => {
       'worklet';
-      if (leaving.get()) return;
+      if (!swipeable()) return;
       const moved = rightOnly && translationX < 0 ? translationX * RESISTANCE : translationX;
       x.set(moved);
-      drag.set(Math.max(-1, Math.min(1, moved / (width * 0.4))));
+      if (active) drag.set(Math.max(-1, Math.min(1, moved / (width * 0.4))));
     },
     onDeactivate: ({ translationX, velocityX, canceled }) => {
       'worklet';
-      if (leaving.get()) return;
+      if (!swipeable()) return;
       const decision = canceled ? null : swipeOutcome(translationX, velocityX, width);
       if (decision && !(rightOnly && decision === 'delete')) {
         leave(decision);
         return;
       }
       x.set(withSpring(0));
-      drag.set(withSpring(0));
+      if (active) drag.set(withSpring(0));
     },
   });
 
+  // Recognised together with the swipe: a timer of its own could go off in the middle of a quick one.
+  const hold = useLongPressGesture({
+    testID: active ? 'hold-card' : undefined,
+    minDuration: HOLD_MS,
+    maxDistance: 10,
+    onActivate: () => {
+      'worklet';
+      if (active && onHold && !leaving.get() && x.get() === 0) scheduleOnRN(onHold);
+    },
+  });
+  const either = useCompetingGestures(pan, hold);
+  // Left out rather than disabled: in browsers, a disabled one lets the page scroll under the swipe.
+  const gesture = onHold ? either : pan;
+
   const cardStyle = useAnimatedStyle(() => {
+    const tilt = reduceMotion ? 0 : (x.get() / width) * MAX_TILT_DEGREES;
     if (!active) {
       const progress = Math.min(1, Math.abs(drag.get()));
       return {
         transform: [
+          { translateX: x.get() },
           { translateY: WAITING_OFFSET * (1 - progress) },
+          { rotate: `${tilt}deg` },
           { scale: WAITING_SCALE + (1 - WAITING_SCALE) * progress },
         ],
       };
     }
-    const tilt = reduceMotion ? 0 : (x.get() / width) * MAX_TILT_DEGREES;
     return { transform: [{ translateX: x.get() }, { rotate: `${tilt}deg` }] };
   });
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <Animated.View
         accessibilityElementsHidden={!active}
         importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}

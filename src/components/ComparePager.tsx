@@ -1,8 +1,8 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { palette } from '@/constants/colors';
 import { deviceText } from '@/constants/deviceText';
@@ -18,6 +18,10 @@ import { PhotoImage } from './PhotoImage';
 import { TextButton } from './TextButton';
 
 const TURN_MS = 200;
+/** Small versions of this many photos on each side are ready, for sliding past them quickly. */
+const PREVIEWS = 4;
+/** Full photos load once the same one has been on screen for this long. */
+const REST_MS = 150;
 /** How far the first and last photo follow a drag that leads nowhere. */
 const RESISTANCE = 0.25;
 
@@ -44,11 +48,21 @@ export function ComparePager({ photos, index, onIndexChange, decisionOf, describ
   // A jump away from a zoomed photo.
   if (zoomedId && !zoomed) setZoomedId(null);
 
+  const [restedAt, setRestedAt] = useState(index);
+  useEffect(() => {
+    const timer = setTimeout(() => setRestedAt(index), REST_MS);
+    return () => clearTimeout(timer);
+  }, [index]);
+
   // Jumps, a photo that disappeared, and a resized window. There is nothing to slide past.
   useLayoutEffect(() => {
-    if (target.get() === index * width) return;
-    target.set(index * width);
-    offset.set(index * width);
+    // Asking for the target from here would hold up a quick slide.
+    scheduleOnUI(() => {
+      'worklet';
+      if (target.get() === index * width) return;
+      target.set(index * width);
+      offset.set(index * width);
+    });
   }, [index, width, offset, target]);
 
   const pan = usePanGesture({
@@ -83,7 +97,8 @@ export function ComparePager({ photos, index, onIndexChange, decisionOf, describ
       <View style={styles.window}>
         <Animated.View style={[StyleSheet.absoluteFill, track]}>
           {photos.map((photo, position) => {
-            if (Math.abs(position - index) > 1) return null;
+            if (Math.abs(position - index) > PREVIEWS) return null;
+            const near = Math.abs(position - index) <= 1 && Math.abs(position - restedAt) <= 1;
             const active = position === index;
             const decision = decisionOf(photo.id);
             return (
@@ -102,6 +117,7 @@ export function ComparePager({ photos, index, onIndexChange, decisionOf, describ
                   <PhotoImage
                     photo={photo}
                     contentFit="contain"
+                    preview={near ? 'first' : 'only'}
                     style={styles.fill}
                     renderFailure={(retry) => (
                       <View style={styles.message}>
