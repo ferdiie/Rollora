@@ -7,7 +7,7 @@ import type { PhotoLibrary } from '@/state/PhotoLibraryProvider';
 import { dismissSaveError } from '@/state/saveErrors';
 import { failSaves, loadReview, resetStorage } from '@/testing/mockReviewService';
 import { samplePhotos } from '@/testing/samplePhotos';
-import { press, settle, swipe } from '@/testing/swipe';
+import { hold, press, settle, swipe } from '@/testing/swipe';
 import type { Photo } from '@/types/photo';
 
 let mockPhotos: Photo[] = [];
@@ -42,7 +42,8 @@ beforeEach(() => {
 const idOf = (number: number) => samplePhotos[number - 1].id;
 const open = (number: number) => renderRouter('./src/app', { initialUrl: `/compare?id=${encodeURIComponent(idOf(number))}` });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const shown = () => within(screen.getByTestId('compare-photo')).getByTestId('image').props.source.uri;
+const pictures = (testID = 'compare-photo') => within(screen.getByTestId(testID)).getAllByTestId('image');
+const shown = () => pictures()[0].props.source.uri;
 const saved = (number: number) => loadReview().decisions.get(idOf(number))?.decision;
 const card = () => screen.getByTestId('image', { includeHiddenElements: false });
 
@@ -60,8 +61,7 @@ async function turn(translationX: number, velocityX = 0) {
 describe('opening', () => {
   test('holding the photo opens it there, and decides nothing', async () => {
     await renderRouter('./src/app', { initialUrl: '/' });
-    await fireEvent(card(), 'longPress');
-    await settle();
+    await hold();
     expect(screen).toHavePathname('/compare');
     expect(shown()).toBe(idOf(1));
     expect(impactAsync).toHaveBeenCalledTimes(1);
@@ -69,6 +69,19 @@ describe('opening', () => {
     await press('Close');
     expect(screen).toHavePathname('/');
     expect(screen.getByText('12 left')).toBeTruthy();
+  });
+
+  test('a photo being swiped is not being held, however slow the phone is', async () => {
+    await renderRouter('./src/app', { initialUrl: '/' });
+    await act(async () => {
+      const pan = createGestureController('swipe-card');
+      pan.begin();
+      pan.activate();
+      pan.update({ translationX: 60 });
+    });
+    await fireEvent(card(), 'longPress');
+    await hold();
+    expect(screen).toHavePathname('/');
   });
 
   test('so does the button', async () => {
@@ -89,7 +102,7 @@ describe('opening', () => {
     mockPhotos = samplePhotos.slice(0, 1);
     await renderRouter('./src/app', { initialUrl: '/' });
     expect(screen.queryByRole('button', { name: 'Compare nearby photos' })).toBeNull();
-    await fireEvent(card(), 'longPress');
+    await hold();
     expect(screen).toHavePathname('/');
   });
 });
@@ -137,6 +150,20 @@ describe('looking', () => {
     await slideTo(5000);
     expect(shown()).toBe(idOf(12));
     expect(loadReview().decisions.size).toBe(0);
+  });
+
+  test('sliding shows small versions, and loads full photos only where it rests', async () => {
+    await open(2);
+    expect(pictures()).toHaveLength(2);
+    const strip = screen.getByTestId('compare-strip');
+    await fireEvent(strip, 'scrollBeginDrag');
+    for (const number of [3, 4, 5, 6, 7]) {
+      await fireEvent.scroll(strip, { nativeEvent: { contentOffset: { x: (number - 1) * 58, y: 0 } } });
+      expect(shown()).toBe(idOf(number));
+    }
+    expect(pictures()).toHaveLength(1);
+    await act(() => jest.advanceTimersByTimeAsync(300));
+    expect(pictures()).toHaveLength(2);
   });
 
   test('the row moving by itself does not change the photo', async () => {

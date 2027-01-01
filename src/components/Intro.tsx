@@ -57,10 +57,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const card = useRef<SwipeableHandle>(null);
   const drag = useSharedValue(0);
 
-  const advance = () => {
+  const advance = (from: number) => {
     haptics.decided('keep');
-    if (index === CARDS.length - 1) onDone();
-    else setIndex(index + 1);
+    if (from === CARDS.length - 1) onDone();
+    else setIndex(from + 1);
     return true;
   };
 
@@ -82,7 +82,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
                 active={position === index}
                 drag={drag}
                 rightLabel={CARDS[position].action}
-                onDecide={advance}>
+                onDecide={() => advance(position)}>
                 <CardContent {...CARDS[position]} />
               </Swipeable>
             )

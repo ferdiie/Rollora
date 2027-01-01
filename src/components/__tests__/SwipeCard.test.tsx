@@ -72,11 +72,24 @@ test('tapping opens the photo', async () => {
   expect(onOpen).toHaveBeenCalledTimes(1);
 });
 
+test('a finger that moved was swiping, so it opens nothing', async () => {
+  await show();
+  const at = (pageX: number) => ({ nativeEvent: { pageX, pageY: 300 } });
+  const photo = screen.getByTestId('image');
+  await fireEvent(photo, 'pressIn', at(200));
+  await fireEvent(photo, 'press', at(150));
+  expect(onOpen).not.toHaveBeenCalled();
+  await fireEvent(photo, 'pressIn', at(200));
+  await fireEvent(photo, 'press', at(204));
+  expect(onOpen).toHaveBeenCalledTimes(1);
+});
+
 test('the waiting card ignores swipes and VoiceOver', async () => {
   await show(false);
   expect(screen.queryByRole('button')).toBeNull();
   await act(async () => ref.current?.swipe('keep'));
   await settle();
+  await swipe(600, 0, 'next-swipe-card');
   expect(onDecide).not.toHaveBeenCalled();
 });
 

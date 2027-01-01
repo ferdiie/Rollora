@@ -9,7 +9,7 @@ import { dismissSaveError } from '@/state/saveErrors';
 import { updateSettings } from '@/state/settingsStore';
 import { failSaves, loadReview, resetStorage } from '@/testing/mockReviewService';
 import { samplePhotos } from '@/testing/samplePhotos';
-import { openTab, press, settle, swipe } from '@/testing/swipe';
+import { flick, openTab, press, settle, swipe } from '@/testing/swipe';
 
 jest.mock('expo-image', () => jest.requireActual('@/testing/mockImage'));
 jest.mock('@/state/PhotoLibraryProvider', () => jest.requireActual('@/testing/mockLibrary'));
@@ -53,6 +53,18 @@ describe('Swipe', () => {
     expect(screen).toHavePathname('/');
     expect(left(7)).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Trash, 3 photos' })).toBeTruthy();
+  });
+
+  test('a second swipe counts while the first photo is still leaving', async () => {
+    await open('/');
+    await flick(600);
+    await flick(-90, -1500, 'next-swipe-card');
+    await settle();
+    expect(left(10)).toBeTruthy();
+    expect(currentImage()).toBe(samplePhotos[2].id);
+    expect([...loadReview().decisions.values()].map(({ decision }) => decision)).toEqual(['keep', 'delete']);
+    await swipe(600);
+    expect(left(9)).toBeTruthy();
   });
 
   test('choices are still there after a restart', async () => {
