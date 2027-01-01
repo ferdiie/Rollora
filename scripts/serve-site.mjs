@@ -1,11 +1,10 @@
-// Shows site/ on this computer and Wi-Fi network, at the same path as on GitHub Pages.
+// Shows site/ on this computer and Wi-Fi network.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 
 const SITE = resolve('site');
-const PATH = '/Rollora/';
 const PORT = 5000;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -26,7 +25,7 @@ if (!existsSync(join(SITE, 'index.html'))) {
 }
 
 function findFile(path) {
-  const file = resolve(SITE, `.${sep}${path.slice(PATH.length)}`);
+  const file = resolve(SITE, `.${sep}${path.slice(1)}`);
   // Never serve anything outside site/.
   if (file !== SITE && !file.startsWith(SITE + sep)) return null;
   if (!existsSync(file)) return null;
@@ -41,11 +40,7 @@ createServer((request, response) => {
     response.writeHead(400).end();
     return;
   }
-  if (path === '/' || path === '/Rollora' || path === '/Rollora/app') {
-    response.writeHead(302, { location: path === '/' ? PATH : `${path}/` }).end();
-    return;
-  }
-  const found = path.startsWith(PATH) ? findFile(path) : null;
+  const found = findFile(path);
   const file = found && existsSync(found) ? found : join(SITE, '404.html');
   response.writeHead(file === found ? 200 : 404, {
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
@@ -53,8 +48,8 @@ createServer((request, response) => {
   });
   createReadStream(file).pipe(response);
 }).listen(PORT, () => {
-  console.log(`On this computer: http://localhost:${PORT}${PATH}`);
+  console.log(`On this computer: http://localhost:${PORT}/`);
   for (const { address, family, internal } of Object.values(networkInterfaces()).flat()) {
-    if (family === 'IPv4' && !internal) console.log(`On your phone:    http://${address}:${PORT}${PATH}`);
+    if (family === 'IPv4' && !internal) console.log(`On your phone:    http://${address}:${PORT}/`);
   }
 });
