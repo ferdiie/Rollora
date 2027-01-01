@@ -10,7 +10,7 @@ module.exports = ({ config }) => {
     ...app,
     platforms: ['ios', 'android', 'web'],
     web: { output: 'single', favicon: './assets/images/icon.png' },
-    // Where scripts/build-site.mjs puts the demo. GitHub Pages has the whole website in a folder.
-    experiments: { ...config.experiments, baseUrl: `${process.env.ROLLORA_SITE_PATH ?? ''}/app` },
+    // Where scripts/build-site.mjs puts the demo.
+    experiments: { ...config.experiments, baseUrl: '/app' },
   };
 };

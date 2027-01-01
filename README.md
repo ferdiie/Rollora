@@ -39,7 +39,7 @@ The Android code is in `modules/photo-trash` and the files ending in `.android.t
 
 https://rollora-app.vercel.app/ presents Rollora, and has a demo that runs the app's real screens with sample photos. Every merge to `main` publishes it on Vercel, with the settings in `vercel.json`. Pull requests get a preview.
 
-https://ferdiie.github.io/Rollora/ is the older address. It has to stay, because **Check for updates** in version 1.0.0 opens it.
+https://ferdiie.github.io/Rollora/ is the older address. `website-old-address/` forwards it to the new one. It has to stay, because **Check for updates** in version 1.0.0 opens it.
 
     npm run site
     npm run site:serve

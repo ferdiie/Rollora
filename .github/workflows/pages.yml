@@ -1,4 +1,5 @@
-name: Demo website
+# The website is on Vercel. This forwards visitors from its older address, which version 1.0.0 of the app opens.
+name: Old website address
 
 on:
   push:
@@ -19,17 +20,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run site
-        env:
-          ROLLORA_SITE_PATH: /Rollora
+      # GitHub shows 404.html for every address that has no file of its own.
+      - run: cp website-old-address/index.html website-old-address/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: website-old-address
 
   # Needs Settings > Pages > Source set to GitHub Actions.
   deploy:
