@@ -1,4 +1,4 @@
 {
-  "android": null,
-  "compare": false
+  "android": { "version": "1.0.0", "size": "59 MB" },
+  "compare": true
 }
