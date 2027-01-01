@@ -7,6 +7,7 @@ const { expo: config }: { expo: ExpoConfig } = jest.requireActual('../../app.jso
 
 afterEach(() => {
   delete process.env.ROLLORA_DEMO;
+  delete process.env.ROLLORA_SITE_PATH;
 });
 
 test('the app is app.json for iPhone and Android', () => {
@@ -18,9 +19,15 @@ test('the demo adds the web and its address, and changes nothing else', () => {
   const { platforms, web, experiments, ...rest } = appConfig({ config });
   expect(platforms).toEqual(['ios', 'android', 'web']);
   expect(web?.output).toBe('single');
-  expect(experiments).toEqual({ ...config.experiments, baseUrl: '/Rollora/app' });
+  expect(experiments).toEqual({ ...config.experiments, baseUrl: '/app' });
   const { experiments: _experiments, ...original } = config;
   expect(rest).toEqual(original);
+});
+
+test('the demo also works inside the folder that GitHub Pages uses', () => {
+  process.env.ROLLORA_DEMO = '1';
+  process.env.ROLLORA_SITE_PATH = '/Rollora';
+  expect(appConfig({ config }).experiments?.baseUrl).toBe('/Rollora/app');
 });
 
 describe('Android', () => {

@@ -27,7 +27,7 @@ test('Android opens the Install section of the website, only when tapped', async
   await openSettingsTab(androidUrl);
   expect(openURL).not.toHaveBeenCalled();
   await fireEvent.press(row()!);
-  expect(openURL.mock.calls).toEqual([['https://ferdiie.github.io/Rollora/#get']]);
+  expect(openURL.mock.calls).toEqual([['https://rollora-app.vercel.app/#get']]);
 });
 
 test('a phone that cannot open the link stays on Settings', async () => {

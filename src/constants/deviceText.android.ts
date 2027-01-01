@@ -1,7 +1,7 @@
 import type { deviceText as otherPhones } from './deviceText';
 
 /** The website's Install section, which shows the newest version. */
-export const updatesUrl = 'https://ferdiie.github.io/Rollora/#get';
+export const updatesUrl = 'https://rollora-app.vercel.app/#get';
 
 /** Google Photos shows Android's trash. A phone maker's gallery may only show what it deleted itself. */
 export const deviceText: typeof otherPhones = {
